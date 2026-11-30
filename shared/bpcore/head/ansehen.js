@@ -61,6 +61,7 @@
         .then((r) => { if (!r.ok) return r.json().catch(() => ({})).then((j) => { throw new Error(j.error || 'PDF nicht lesbar (' + r.status + ')'); }); return r.arrayBuffer(); });
       if (my !== el._pdfTok) return 0;
       if (o.daten) el._pdfDaten = data.slice(0);   // für „PDF“ / „Drucken“ ohne zweiten Abruf
+      if (o.daten) el._pdfFormate = [];   // Seitengröße in pt je Seite (gedreht wie angezeigt) – Druck nach Format (druck.js)
       const doc = el.ownerDocument || document;   // im eigenen Browserfenster (⇱): Schriften dort anmelden, sonst erscheinen Kästchen statt Buchstaben
       const pdf = await lib.getDocument({ isEvalSupported: false, data, ownerDocument: doc }).promise;
       const ziele = {};   // benannte Ziele: {name: {seite, top}} – y als Anteil der Seite ergibt sich beim Zeichnen
@@ -74,6 +75,7 @@
       const Z = alt ? doc.createElement('div') : el; if (!alt) el.innerHTML = '';   // neu gezeichnet wird daneben, dann in einem Zug getauscht
       for (let n = 1; n <= pdf.numPages && my === el._pdfTok; n++) {
         const pg = await pdf.getPage(n), S = H.pdfSeite(pg, w, { doc, klasse: o.box ? '' : 'bph-pdfs', scharf: pdf.numPages <= 12 });
+        if (o.daten) { const v1 = pg.getViewport({ scale: 1 }); el._pdfFormate[n - 1] = [v1.width, v1.height]; }
         if (o.box) { const b = doc.createElement('div'); b.className = o.box; b.dataset.seite = n; b.style.width = S.v.width + 'px'; b.style.height = S.v.height + 'px'; b.appendChild(S.cv); Z.appendChild(b); } else Z.appendChild(S.cv);
         S.cv.setAttribute('aria-label', 'Seite ' + n);
         Object.values(ziele).forEach((z) => { if (z.seite === n - 1 && z.top != null) { const [, y0, , y1] = pg.view; z.y = Math.max(0, Math.min(1, (y1 - z.top) / ((y1 - y0) || 1))); } });

@@ -6045,5 +6045,13 @@
   "titel": "Anschreiben an die Bauherrschaft",
   "text": "Neben dem Anschreiben an die Bauaufsicht gibt es jetzt eines an die Bauherrschaft – es begleitet ihre Ausfertigung. Bei beiden steht die Zahl der Ausfertigungen, in der Regel 1×. Im Druck kommt es einmal vorne dazu.",
   "ziel": ""
+ },
+ {
+  "id": "druck-format-1130",
+  "datum": "2026-11-30",
+  "app": "",
+  "titel": "Drucken nach Papierformat",
+  "text": "Hat ein PDF Seiten in verschiedenen Formaten – etwa der Bauantrag mit A4-Formularen und A3-Plänen –, bietet „🖨 Drucken“ jetzt je Format einen eigenen Druckauftrag an. So werden A3-Pläne nicht mehr auf A4 verkleinert. Im Druckfenster „Tatsächliche Größe“ und das passende Papier wählen.",
+  "ziel": ".bed-bar [data-d=\"druck\"]"
  }
 ]

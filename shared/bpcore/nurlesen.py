@@ -15,7 +15,7 @@ from flask import jsonify, request
 SCHREIBEN = {"POST", "PUT", "PATCH", "DELETE"}
 # Pfadteile, die nur die Person selbst betreffen oder nichts ändern
 EIGEN = re.compile(r"/api/(?:bp/)?(?:me|login|logout|kennwort|passwort|konto|darstellung|kacheln|ansicht\w*|layout\w*|look|stil|theme|neu|puls|fehler|bug|"
-                   r"hilfe\w*|todo|todo-zustand|todo-regeln/ich|antraege|signatur|suche\w*|such\w*|wiki/symbole|wiki/lesen|pdf/zusammen|skizze(?!/[^/]+/(?:einladen|gastmail|gastlinks))|"
+                   r"hilfe\w*|todo|todo-zustand|todo-regeln/ich|antraege|signatur|suche\w*|such\w*|wiki/symbole|wiki/lesen|pdf/zusammen|pdf/seiten|skizze(?!/[^/]+/(?:einladen|gastmail|gastlinks))|"
                    r"ablage/vorschlag)(?:/|$)|/(?:vorschau|druck|pdf|export|suche)(?:/|$|\?)")
 
 

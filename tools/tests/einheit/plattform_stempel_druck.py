@@ -47,3 +47,18 @@ def test_tuerliste_im_lv():
     kopf, zeilen, sp = TD._zeilen([{"nr": "T 0.01", "otsch": True, "licht": True}], False)
     pruefe("Ausstattung" in kopf, "Ausstattung als eine Spalte")
     pruefe("Obentürschließer" in zeilen[0][sp.index("_aus")], "Marken der Ausstattung")
+
+
+def test_seiten_nach_format():
+    """Drucken nach Format (30.11.2026): der Kern gibt nur die gewählten Seiten zurück – je Papierformat ein Druckauftrag."""
+    from pypdf import PdfReader
+    from reportlab.lib.pagesizes import A3, A4, landscape
+    from reportlab.pdfgen import canvas
+    from bpcore import stempel_druck as SD
+    b = io.BytesIO(); c = canvas.Canvas(b)
+    for gr in (A4, landscape(A3), A4, landscape(A3)):
+        c.setPageSize(gr); c.drawString(72, 72, "x"); c.showPage()
+    c.save()
+    R = PdfReader(io.BytesIO(SD.seiten(b.getvalue(), [1, 3])))
+    gleich(len(R.pages), 2, "nur die A3-Seiten")
+    gleich({round(float(p.mediabox.width)) for p in R.pages}, {1191}, "A3 quer bleibt A3 quer")

@@ -29,8 +29,19 @@ def zusammen(pdfs):
     out = io.BytesIO(); w.write(out); return out.getvalue()
 
 
+def seiten(pdf, idx):
+    """Nur diese Seiten (Index ab 0, in dieser Reihenfolge) – Drucken nach Format (druck.js): je Papierformat ein Druckauftrag."""
+    import io
+    from pypdf import PdfReader, PdfWriter
+    R = PdfReader(io.BytesIO(pdf)); w = PdfWriter()
+    for i in idx:
+        w.add_page(R.pages[i])
+    out = io.BytesIO(); w.write(out); return out.getvalue()
+
+
 def routen(bp, uid, felder):
-    """POST /api/bp/pdf/zusammen – pdf (mehrere Dateien) → ein PDF, in der Reihenfolge (Anlagen der Druckseite).
+    """POST /api/bp/pdf/seiten – pdf (Datei), seiten (JSON, Index ab 0) → PDF nur mit diesen Seiten.
+    POST /api/bp/pdf/zusammen – pdf (mehrere Dateien) → ein PDF, in der Reihenfolge (Anlagen der Druckseite).
     POST /api/bp/stempeln – pdf (Datei), lage (JSON, sonst Vorschlag), info=1 → {teile, lage, vorhanden}, sonst das gestempelte PDF."""
     from flask import Response, jsonify, request
 
@@ -46,6 +57,24 @@ def routen(bp, uid, felder):
             return Response(zusammen(L), mimetype="application/pdf", headers={"Cache-Control": "no-store"})
         except Exception:
             return jsonify(error="Die PDFs ließen sich nicht zusammenfügen."), 400
+
+    @bp.post("/api/bp/pdf/seiten")
+    def bp_pdf_seiten():
+        u, _i = uid()
+        if not u:
+            return jsonify(error="Nicht angemeldet"), 401
+        f = request.files.get("pdf")
+        pdf = f.read(60 * 1024 * 1024) if f else b""
+        if not pdf.startswith(b"%PDF"):
+            return jsonify(error="Kein PDF."), 400
+        try:
+            idx = [int(x) for x in json.loads(request.form.get("seiten") or "[]")]
+            n = SP.seiten(pdf)
+        except Exception:   # noqa: BLE001 – kaputtes PDF oder Seitenliste: Meldung an die Person
+            return jsonify(error="Das PDF oder die Seitenangabe ließ sich nicht lesen."), 400
+        if not idx or any(i < 0 or i >= n for i in idx):
+            return jsonify(error="Diese Seiten hat das PDF nicht."), 400
+        return Response(seiten(pdf, idx), mimetype="application/pdf", headers={"Cache-Control": "no-store"})
 
     @bp.post("/api/bp/stempeln")
     def bp_stempeln():

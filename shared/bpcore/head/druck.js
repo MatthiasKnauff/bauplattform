@@ -26,6 +26,18 @@
   const merken = (k, v) => { try { localStorage.setItem('bpd.' + k, JSON.stringify(v)); } catch { /* egal */ } };
   const meldung = (t) => { if (window.toast) toast(t, true); };
 
+  /* Seiten nach Papierformat (DIN A, ±6 mm) – [[breite, höhe] in pt] → [{ name, lage, seiten: [Index], gross }] in der Reihenfolge des ersten Vorkommens */
+  const DIN = [['A4', 210, 297], ['A3', 297, 420], ['A2', 420, 594], ['A1', 594, 841], ['A0', 841, 1189]];
+  function formatGruppen(F) {
+    const G = new Map();
+    F.forEach((wh, i) => { if (!wh) return; const mm = (p) => Math.round(p * 25.4 / 72), b = mm(Math.min(...wh)), l = mm(Math.max(...wh));
+      const d = DIN.find(([, x, y]) => Math.abs(b - x) <= 6 && Math.abs(l - y) <= 6), name = d ? d[0] : `${b} × ${l} mm`;
+      const g = G.get(name) || { name, quer: 0, hoch: 0, seiten: [], gross: b > 297 + 6 || l > 420 + 6 }; G.set(name, g);
+      g.seiten.push(i); g[wh[0] > wh[1] ? 'quer' : 'hoch']++; });
+    return [...G.values()].map((g) => ({ ...g, lage: g.quer && g.hoch ? 'hoch und quer' : g.quer ? 'quer' : 'hoch' }));
+  }
+  const bereiche = (L) => { const r = []; L.forEach((i) => { const z = r[r.length - 1]; if (z && z[1] === i - 1) z[1] = i; else r.push([i, i]); });
+    return r.map(([a, b]) => (a === b ? a + 1 : `${a + 1}–${b + 1}`)).join(', '); };
   window.bpDruck = async function (o) {
     const AB = window.BPHead && BPHead.ablage;   // ohne eigenes Ablegen der App: im Projektordner ablegen – Ordner und Name wie beim Hereinziehen (bp/ablegen.js)
     if (!o.ablegen && AB && AB.ablegen && !AB.aus) o = { ...o, ablegen: { text: '📁 Ablegen', tip: 'Dieses PDF im Projektordner auf dem Fileserver ablegen – Ordner und Name wählbar',
@@ -120,10 +132,32 @@
         return BPHead.unterlagenSenden(BPHead.mailVorgabe({ ...m, name: o.name || o.titel, pdf: async () => { if (!ohne) return daten0;   // Teile „ohneMail“ (Sendungsnachweis) nicht mitschicken: das PDF ohne sie holen
           return kette(teile().filter((k) => !OHNE.has(k))); }, pid: m.pid || pj.id || null, projekt: m.projekt || pj.name || '' }));
       }
-      if (a === 'druck') return BPHead.pdfDrucken(blobUrl());
+      if (a === 'druck') return drucken();
       if (a === 'ablegen') { b.disabled = true; Promise.resolve(o.ablegen.aus(new Blob([S._pdfDaten], { type: 'application/pdf' }), teile())).then((zu_) => { if (zu_) zu(); }).finally(() => { b.disabled = false; }); return; }   // aus → true: Druckseite schließen
       BPHead.ansehen([{ url: blobUrl(), typ: 'pdf', name: o.name || o.titel }]);
     });
+    /* Drucken nach Format (30.11.2026): ein Druckauftrag hat EIN Papier – hat das PDF Seiten in mehreren Formaten (Bauantrag: A4-Formulare + A3-Pläne),
+       wird jedes Format ein eigener Auftrag, sonst verkleinert der Browser die A3-Pläne auf A4. Die Seiten teilt der Kern (/api/bp/pdf/seiten). */
+    function drucken() {
+      const G = formatGruppen(S._pdfFormate || []);
+      if (G.length < 2) return BPHead.pdfDrucken(blobUrl());
+      const gross = G.filter((g) => g.gross);
+      const bg = modalBox(`<h3>${esc(o.titel)} drucken</h3><p style="margin:0 0 .4rem">Das PDF hat Seiten in ${G.length} Formaten. Jedes Format ist ein eigener Druckauftrag, damit nichts verkleinert wird.</p>
+        ${G.map((g, i) => `<div class="dz-fk"><span><b>${i + 1} · ${esc(g.name)} ${esc(g.lage)}</b> – ${g.seiten.length} ${g.seiten.length === 1 ? 'Seite' : 'Seiten'}<br><small class="hint">Seite ${esc(bereiche(g.seiten))}</small></span><button type="button" class="btn${i ? '' : ' pri'}" data-m="f${i}">${esc(g.name)}-Seiten drucken</button></div>`).join('')}
+        <p class="hint" style="margin:.5rem 0 0">Im Druckfenster „Tatsächliche Größe“ und das passende Papier wählen – nicht „An Seite anpassen“.${gross.length ? ` ${esc(gross.map((g) => g.name).join(', '))} druckt das Büro nicht selbst – über „✉ Senden“ an den Plotdienst.` : ''}</p>
+        <div class="row" style="flex-direction:row;justify-content:flex-end;gap:.4rem;margin-top:.8rem"><button type="button" class="btn" data-m="pdf">Ganzes PDF speichern</button><button type="button" class="btn" data-m="zu">Schließen</button></div>`, async (m, _bg, close, k) => {
+        if (m === 'zu') return close();
+        if (m === 'pdf') { close(); return BPHead.ansehen([{ url: blobUrl(), typ: 'pdf', name: o.name || o.titel }]); }
+        const g = G[+m.slice(1)]; if (!g) return;
+        k.disabled = true;
+        try { const fd = new FormData(); fd.append('pdf', new Blob([S._pdfDaten], { type: 'application/pdf' }), 'a.pdf'); fd.append('seiten', JSON.stringify(g.seiten));
+          const r = await fetch('api/bp/pdf/seiten', { method: 'POST', body: fd, credentials: 'same-origin' });
+          if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || 'Die Seiten ließen sich nicht trennen (' + r.status + ')');
+          BPHead.pdfDrucken(URL.createObjectURL(await r.blob())); }
+        catch (er) { meldung(er.message); } finally { k.disabled = false; }
+      });
+      return bg;
+    }
     async function stempelVerschieben() {   // Vorschau ohne Stempel, die Stempel als verschiebbare Felder darüber (bp/stempellage.js)
       if (!window.bpStempelLage) await new Promise((ok, nein) => { const s = document.createElement('script'); s.src = 'bp/stempellage.js'; s.onload = ok; s.onerror = nein; document.head.appendChild(s); }).catch(() => null);
       if (!window.bpStempelLage) return meldung('Das ging gerade nicht – bitte noch einmal.');
@@ -138,4 +172,5 @@
     ov.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.target.closest('input,select,textarea')) zu(); });
     laden();
   };
+  window.bpDruck.formatGruppen = formatGruppen;   // für die Prüfung (tools/tests/js)
 })();

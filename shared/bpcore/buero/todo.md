@@ -311,6 +311,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 30.11.2026: Bauantrag – dieselbe Datei nicht mehr doppelt im Paket (hochgeladen + als Datei einer Bauvorlage beigelegt); Dienste räumen bestehende Doppelte einmal weg.
 - 30.11.2026: Bauantrag – Ausfertigungen zählen alle Exemplare (eines davon für die Bauherrschaft), keine eigene Zahl mehr am Anschreiben an die Bauherrschaft.
 - 30.11.2026: Drucken nach Papierformat – PDFs mit A4 und A3 (Bauantrag) werden je Format ein eigener Druckauftrag, nichts wird mehr verkleinert (bp/druck.js, Kern /api/bp/pdf/seiten).
 - ~~Umzug ins neue Bauportal: Export der Benutzer mit Rolle und Kennwort-Prüfwert (werkzeug-Hash) – alle melden sich dort mit dem bisherigen Kennwort an~~ (26.11.2026)

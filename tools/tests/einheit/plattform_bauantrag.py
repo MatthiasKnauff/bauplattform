@@ -332,3 +332,31 @@ def test_anschreiben_bauherrschaft():
     pruefe("2-facher" in a["text"], "Text an die Bauaufsicht nennt ihre 2")
     a = BP.anschreiben({"anschreiben": {"ausfertigungen": 3}, "anschreiben_bh": {"an": False}}, W, "Bauantrag")
     gleich(a["behoerde"], 3, "ohne Anschreiben an die Bauherrschaft: alle 3 für die Bauaufsicht")
+
+
+def test_doppelte_unterlagen_weg():
+    """30.11.2026: dieselbe Datei als hochgeladene Unterlage und als beigelegte Anlage stand zweimal im Paket – die Dienste räumen die Unterlage
+    ohne Anlage einmal weg (gleicher Pfad oder Inhalt); eine andere Unterlage bleibt."""
+    import json
+    from bpcore import bauantrag_paket as BP, db
+    with db.tx() as c:
+        pid = c.execute("INSERT INTO projects(name) VALUES('ZZ Test doppelt') RETURNING id").fetchone()["id"]
+        aid = c.execute("INSERT INTO bauantrag(project_id, name) VALUES(?, 'Test') RETURNING id", (pid,)).fetchone()["id"]
+        ins = "INSERT INTO bauantrag_unterlage(antrag_id, name, pfad, sha256, art, von) VALUES(?,?,?,?, 'beilegen', 't') RETURNING id"
+        alt = c.execute(ins, (aid, "BRI mit Anbau.pdf", "Bauantrag/BRI mit Anbau.pdf", "aaa")).fetchone()["id"]
+        anl = c.execute(ins, (aid, "Berechnungen – BRI mit Anbau.pdf", "Bauantrag/BRI mit Anbau.pdf", "aaa")).fetchone()["id"]
+        kopie = c.execute(ins, (aid, "Kopie.pdf", "Andere/Kopie.pdf", "aaa")).fetchone()["id"]
+        eigen = c.execute(ins, (aid, "Statik.pdf", "Bauantrag/Statik.pdf", "bbb")).fetchone()["id"]
+        P = {"anlagen": [{"id": "bvd:1", "art": "datei", "ukey": f"u{anl}", "pfad": "Bauantrag/BRI mit Anbau.pdf"}],
+             "reihe": ["t4", f"u{anl}", f"u{alt}", f"u{kopie}", f"u{eigen}"]}
+        c.execute("UPDATE bauantrag SET daten=? WHERE id=?", (json.dumps({"_paket": P}), aid))
+    try:
+        with db.tx() as c:
+            gleich(BP.doppelte_weg(c), 2, "zwei Doppelte (gleicher Pfad, gleicher Inhalt)")
+            bleibt = sorted(r["id"] for r in c.execute("SELECT id FROM bauantrag_unterlage WHERE antrag_id=?", (aid,)).fetchall())
+            gleich(bleibt, sorted([anl, eigen]), "die der Anlage und die eigene bleiben")
+            gleich(json.loads(c.execute("SELECT daten FROM bauantrag WHERE id=?", (aid,)).fetchone()["daten"])["_paket"]["reihe"], ["t4", f"u{anl}", f"u{eigen}"], "Reihenfolge ohne sie")
+            gleich(BP.doppelte_weg(c), 0, "beim nächsten Start nichts mehr")
+    finally:
+        with db.tx() as c:
+            c.execute("DELETE FROM projects WHERE id=?", (pid,))

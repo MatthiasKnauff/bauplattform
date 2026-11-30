@@ -128,6 +128,27 @@ def stuecke(c, a, W, land="NW"):
     return out, gewaehlt, nr
 
 
+def doppelte_weg(c):
+    """Einmal berichtigen (Dienste beim Start, 30.11.2026): eine hochgeladene Unterlage, die als Datei derselben Anlage noch einmal beigelegt
+    wurde (gleicher Pfad oder Inhalt), stand zweimal im Paket. Die Unterlage ohne Anlage fällt weg, die der Anlage bleibt. → Zahl entfernter."""
+    n = 0
+    for a in c.execute("SELECT id, daten FROM bauantrag WHERE daten LIKE '%ukey%'").fetchall():
+        d = json.loads(a["daten"] or "{}")
+        P = d.get("_paket") or {}
+        belegt = {x.get("ukey") for x in P.get("anlagen") or [] if isinstance(x, dict) and x.get("ukey")}
+        U = [dict(r) for r in c.execute("SELECT id, pfad, sha256 FROM bauantrag_unterlage WHERE antrag_id=?", (a["id"],)).fetchall()]
+        bei = [u for u in U if f"u{u['id']}" in belegt]
+        weg = [u["id"] for u in U if f"u{u['id']}" not in belegt and any((u["pfad"] and u["pfad"] == b["pfad"]) or (u["sha256"] and u["sha256"] == b["sha256"]) for b in bei)]
+        if not weg:
+            continue
+        c.execute(f"DELETE FROM bauantrag_unterlage WHERE id IN ({','.join('?' * len(weg))})", weg)
+        P["reihe"] = [k for k in P.get("reihe") or [] if k not in {f"u{i}" for i in weg}]
+        d["_paket"] = P
+        c.execute("UPDATE bauantrag SET daten=? WHERE id=?", (json.dumps(d), a["id"]))
+        n += len(weg)
+    return n
+
+
 TRENNER = ["Antrag und Formulare", "Lageplan und Katasterauszüge", "Bauzeichnungen", "Beschreibungen und Berechnungen", "Nachweise und Sonstiges"]
 ANSCHREIBEN_TEXT = ("Sehr geehrte Damen und Herren,\n\nim Auftrag der Bauherrschaft überreichen wir Ihnen den {verfahren} für das Vorhaben „{vorhaben}“ "
                     "auf dem Grundstück {grundstueck}.\n\nDie Bauvorlagen liegen in {ausfertigungen}-facher Ausfertigung bei; eine Aufstellung finden Sie "

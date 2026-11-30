@@ -44,6 +44,14 @@ def einrichten():
     except Exception as e:   # noqa: BLE001
         fehler.still("dienste", "Verweise im Wärmeschutz ergänzen", e)
     try:
+        from bpcore import bauantrag_paket
+        with db.tx() as c:
+            n = bauantrag_paket.doppelte_weg(c)   # Unterlagen, die als Datei einer Anlage noch einmal beigelegt waren (bis 30.11.2026)
+        if n:
+            print(f"Dienste: {n} doppelte Unterlagen im Bauantrag entfernt", flush=True)
+    except Exception as e:   # noqa: BLE001
+        fehler.still("dienste", "Doppelte Unterlagen im Bauantrag entfernen", e)
+    try:
         from bpcore import contacts
         with db.tx() as c:
             n = contacts.projektnr_umziehen(c)   # Projektnummern aus den Stichwörtern (Einlesen bis 22.11.2026) an den Kontakt – PZ-1

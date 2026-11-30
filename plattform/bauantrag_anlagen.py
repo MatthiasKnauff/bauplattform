@@ -72,9 +72,17 @@ def _einreihen(reihe, key, abschnitt):
     reihe.insert(i, key)
 
 
-def _beilegen(c, a, x, pdf, reihe):
-    """Plan/Datei aus dem Projektordner beilegen: nur der Verweis (pfad) – das PDF bleibt auf dem Dateiserver und wird beim Paket frisch gelesen."""
+def _beilegen(c, a, x, pdf, reihe, L):
+    """Plan/Datei aus dem Projektordner beilegen: nur der Verweis (pfad) – das PDF bleibt auf dem Dateiserver und wird beim Paket frisch gelesen.
+    Liegt dieselbe Datei schon als Unterlage im Antrag (vorher hochgeladen, gleicher Pfad oder Inhalt) und gehört zu keiner anderen Anlage,
+    wird diese Unterlage die der Anlage – sonst stünde die Datei zweimal im Paket (30.11.2026)."""
     name = (x.get("text") or "Anlage")[:140] + ".pdf"
+    if not x.get("ukey"):
+        sha, belegt = BP.sha(pdf), {y.get("ukey") for y in L if y is not x and y.get("ukey")}
+        frei = next((r["id"] for r in c.execute("SELECT id FROM bauantrag_unterlage WHERE antrag_id=? AND (pfad=? OR sha256=?) ORDER BY id",
+                                                (a["id"], x["pfad"], sha)).fetchall() if f"u{r['id']}" not in belegt), None)
+        if frei:
+            x["ukey"] = f"u{frei}"
     if x.get("ukey"):
         c.execute("UPDATE bauantrag_unterlage SET daten=NULL, pfad=?, sha256=?, name=? WHERE id=? AND antrag_id=?", (x["pfad"], BP.sha(pdf), name, int(x["ukey"][1:]), a["id"]))
     else:
@@ -178,7 +186,7 @@ def anlage_neu(aid):
         reihe = list(d["gewaehlt"])
         for x, pdf in neu:
             if pdf:
-                _beilegen(c, a, x, pdf, reihe)
+                _beilegen(c, a, x, pdf, reihe, (P.get("anlagen") or []) + [x for x, _ in neu])
         P["anlagen"] = (P.get("anlagen") or []) + [x for x, _ in neu]
         P["reihe"] = reihe
         _speichern(c, aid, daten, P)
@@ -244,11 +252,11 @@ def anlage(aid):
                     x["index"] = str(b["index"] or "")[:12]
                     x["pfad"] = str(b.get("pfad") or x["pfad"])[:600]
                     if pdf and x.get("ukey"):
-                        _beilegen(c, a, x, pdf, reihe)
+                        _beilegen(c, a, x, pdf, reihe, L)
                 if pdf:
                     x["format"] = BAN.papier(pdf)
                 if b.get("beilegen") is True and pdf:
-                    _beilegen(c, a, x, pdf, reihe)
+                    _beilegen(c, a, x, pdf, reihe, L)
                 elif b.get("beilegen") is False:
                     _loesen(c, a, x, reihe)
         P["anlagen"], P["reihe"] = L, reihe
@@ -303,7 +311,7 @@ def abgabe(aid):
                 x["format"] = BAN.papier(pdf)
             h = hinein(x)
             if h and not x.get("ukey") and pdf:
-                _beilegen(c, a, x, pdf, reihe)
+                _beilegen(c, a, x, pdf, reihe, L)
             elif h is False and x.get("ukey"):
                 _loesen(c, a, x, reihe)
         P.update(abgabe=art, anlagen=L, reihe=reihe)
@@ -365,7 +373,7 @@ def bv_abgleich(aid):
                 x["format"] = BAN.papier(pdf)
             L.append(x)
             if pdf and (digital or not BAN.zu_gross(x.get("format"), grenze)):
-                _beilegen(c, a, x, pdf, reihe)
+                _beilegen(c, a, x, pdf, reihe, L)
         P.update(anlagen=L, reihe=reihe)
         _speichern(c, aid, daten, P)
         return jsonify({**_detail(c, _antrag(c, aid)), "fehler": fehler})
@@ -392,7 +400,7 @@ def bv_druck(aid):
         reihe = list(d["gewaehlt"])
         if pdf:
             x["format"] = BAN.papier(pdf)
-            _beilegen(c, a, x, pdf, reihe)
+            _beilegen(c, a, x, pdf, reihe, L)
         elif not b.get("druck"):
             _loesen(c, a, x, reihe)
         x["hand"] = True

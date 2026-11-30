@@ -89,7 +89,7 @@ def paket_setzen(aid):
                 A["anlagen"] = b["anschreiben"]["anlagen"]
             if "ausfertigungen" in b["anschreiben"]:
                 try:
-                    A["ausfertigungen"] = max(1, min(9, int(b["anschreiben"]["ausfertigungen"])))
+                    A["ausfertigungen"] = max(1, min(20, int(b["anschreiben"]["ausfertigungen"])))   # 1–5 als Knöpfe, sonst freie Zahl
                 except (TypeError, ValueError):
                     pass
             if "behoerde_id" in b["anschreiben"]:   # Behörde aus den Adressen: Anschrift und Ansprechpartner:in übernehmen

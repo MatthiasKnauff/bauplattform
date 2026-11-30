@@ -147,3 +147,4 @@ main.ba .ba-work{flex:1;min-height:0;display:flex}main.ba .ba-work.sr-split{disp
 .ba-dz{display:flex;align-items:center;gap:.3rem}.ba-dx{all:unset;cursor:pointer;color:var(--mute);padding:0 .25rem;border-radius:4px}.ba-dx:hover{color:var(--red,#b42318);background:var(--hov)}
 .ba-bvdk{display:flex;gap:.6rem 1rem;align-items:center;flex-wrap:wrap;margin:0 0 .5rem}.ba-bvdk label{display:flex;gap:.4rem;align-items:center;min-height:32px}
 .ba-bv .ba-dz{flex-wrap:wrap}.ba-bvdr button{font-size:.78rem;padding:.15rem .55rem}
+.ba-aus{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.ba-aus .seg{flex-wrap:nowrap}.ba-frei{display:inline-flex;align-items:center;gap:.35rem;font-size:.85rem;color:var(--mute,#666)}.ba-frei input{width:3.2rem;text-align:center}   /* Ausfertigungen: freie Zahl neben 1–5-fach */

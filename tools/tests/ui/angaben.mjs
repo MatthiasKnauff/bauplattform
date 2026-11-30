@@ -19,7 +19,7 @@ export async function angabenPruefen(browser, repo) {
   const detail = () => ({ antrag: { id: 1, project_id: 7, name: 'Bauantrag', verfahren: 'baugenehmigung', land: 'NW', status: 'entwurf', erstellt: '', geaendert: 'g' + S.felder.length, von: '' },
     projekt: 'Testprojekt', felder: FELDER.map((x) => ({ ...x, optionen: [], hilfe: '', ziel: x.key === 'bauherr_name' ? 'Projektdaten' : '', pflicht: false, wert: x.key === 'bauherr_name' ? S.bh : '', quelle: x.key === 'bauherr_name' ? 'Projektdaten' : '', quelle_wert: '', quelle_name: '', eigen: false })),
     bauvorlagen: [{ key: 'grundrisse', name: 'Bauzeichnungen – Grundrisse 1:100', pflicht: true, status: 'da', dateien: [{ name: '101 Grundriss EG.pdf', pfad: 'a/101.pdf' }], auto: true, notiz: '' }], fehlt: { felder: [], bauvorlagen: [] }, schritte: SCHR, paket: [{ key: 'f1', art: 'vordruck', nr: 'I/2', titel: 'Bauantrag', felder: 4 }, { key: 'f2', art: 'vordruck', nr: '', titel: 'Baubeschreibung', felder: 2 }],
-    gewaehlt: ['f1', 'f2'], haupt_nr: '', deckblatt: { an: true, punkte: [] }, anschreiben: { an: false, ausfertigungen: 3 }, version: null, anlagen: [{ id: 'bvd:1', art: 'datei', bv: 'grundrisse', pfad: 'a/101.pdf', text: 'Bauzeichnungen – Grundrisse 1:100', bezeichnung: 'Bauzeichnungen – Grundrisse 1:100', an: true, beilegen: S.druck, stand: 'bei', abschnitt: 3, format: { name: 'A1' } }],
+    gewaehlt: ['f1', 'f2'], haupt_nr: '', deckblatt: { an: true, punkte: [] }, anschreiben: { an: true, ausfertigungen: S.ausf || 3, behoerde: (S.ausf || 3) - 1, empfaenger: '', ansprechpartner: '', aktenzeichen: '', text: 't', text_vorgabe: 't', betreff: 'b', anlagen: 'liste' }, anschreiben_bh: { an: true, empfaenger: '', text: 't', text_vorgabe: 't', betreff: 'b' }, behoerden: [], version: null, anlagen: [{ id: 'bvd:1', art: 'datei', bv: 'grundrisse', pfad: 'a/101.pdf', text: 'Bauzeichnungen – Grundrisse 1:100', bezeichnung: 'Bauzeichnungen – Grundrisse 1:100', an: true, beilegen: S.druck, stand: 'bei', abschnitt: 3, format: { name: 'A1' } }],
     gliederung: [], abgabe: 'papier', packliste: 0, platzhalter: S.ph,
     stand_namen: { bei: 'liegt bei' }, druck_max: 'A3', formate: ['A4', 'A3', 'A2', 'A1', 'A0'], einreichungen: [] });
   const liste = () => { const z = (key, label, typ, extra = {}) => ({ key, art: 'angabe', label, typ, optionen: [], wert: S.A[key] ?? '', quelle: S.A[key] ? 'Antragsangabe am Projekt' : '', schritt: '', in: ['I/2 Bauantrag'], vordruck: 'f1', amt: false, nur_hier: false, ...extra });
@@ -46,6 +46,7 @@ export async function angabenPruefen(browser, repo) {
     if (pf === 'api/antraege/1/bv_abgleich') { S.abg.push(1); return J(detail()); }
     if (pf === 'api/antraege/1/bv_druck') { const b = JSON.parse(q.postData()); S.bv.push(b); S.druck = !!b.druck; return J(detail()); }
     if (pf === 'api/antraege/1/abgabe' && q.method() === 'PUT') { const b = JSON.parse(q.postData()); S.bv.push(b); if ('platzhalter' in b) S.ph = b.platzhalter; return J(detail()); }
+    if (pf === 'api/antraege/1/paket' && q.method() === 'PUT') { const b = JSON.parse(q.postData()); S.paket = (S.paket || []).concat([b]); if (b.anschreiben && b.anschreiben.ausfertigungen) S.ausf = b.anschreiben.ausfertigungen; return J(detail()); }
     if (pf === 'api/antraege/1' && q.method() === 'PUT') { const b = JSON.parse(q.postData()); S.felder.push(b); if (b.felder && 'bauherr_name' in b.felder) S.bh = b.felder.bauherr_name || 'Familie Muster'; return J(detail()); }
     if (pf === 'api/antraege/1') return J(detail());
     if (/(^|\/)api\//.test(pf)) return J(/katalog|liste|kontakte|neuigkeit|projekte|verlauf|fehler/.test(pf) ? [] : {});
@@ -104,6 +105,16 @@ export async function angabenPruefen(browser, repo) {
       [...document.querySelectorAll('.modal-bg [data-m="x"]')].pop().click(); return { h, k }; });
     pruef(/ba-w-r.*Schnitte/s.test(w.h) && /ba-w-g.*Brandschutz/s.test(w.h) && /ba-w-i.*Standsicherheit/s.test(w.h), `Warnung fehlender Unterlagen: ${w.h.replace(/\s+/g, ' ').slice(0, 200)}`);
     pruef(w.k === 'Trotzdem eingereicht', `Einreichen trotz fehlender Unterlage: ${w.k}`);
+    // Ausfertigungen (30.11.2026): 1–5 als Knöpfe oder eine freie Zahl – zählt alle Exemplare, das Anschreiben an die Bauherrschaft hat keine eigene Zahl
+    await p.click('[data-schritt="pruefen"]');
+    await p.waitForSelector('[data-baausf]', { timeout: 5000 });
+    pruef(!(await p.$('[data-babhaus]')), 'Anschreiben an die Bauherrschaft hat noch eine eigene Zahl');
+    await p.evaluate(() => { const i = document.querySelector('[data-baausf]'); i.value = '7'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+    for (let i = 0; i < 40 && !S.ausf; i++) await p.waitForTimeout(50);
+    pruef(S.ausf === 7, `freie Zahl schickt ${JSON.stringify(S.paket)}`);
+    await p.waitForFunction(() => document.querySelector('[data-baausf]') && document.querySelector('[data-baausf]').value === '7', null, { timeout: 5000 }).catch(() => {});
+    pruef(await p.evaluate(() => document.querySelector('[data-baausf]').value === '7' && !document.querySelector('[data-baaus].on') && /davon 6 für die Bauaufsicht/.test(document.body.textContent)), 'freie Zahl steht nicht im Feld / Hinweis fehlt');
+    if (process.env.BA_BILD) { await p.evaluate(() => document.querySelector('[data-baausf]').scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.BA_BILD }); }
   } catch (e) { fehler.push('bricht ab – ' + String(e.message).split('\n').slice(0, 3).join(' ')); }
   await ctx.close();
   return fehler;

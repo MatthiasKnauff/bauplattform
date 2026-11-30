@@ -489,7 +489,7 @@ window.bpMailStandard = () => { const p = (L && L.projekte.find((x) => x.id === 
 function pdf() {   // ein Druck für alles: auf der Druckseite (bpDruck, Baukasten) ankreuzen, was ins PDF soll
   if (!D) return;
   // Ausfertigungen (30.11.2026): die Zahl zählt alle Exemplare – mit Anschreiben an die Bauherrschaft geht eines davon an sie
-  const n = Math.max(1, Math.min(9, D.anschreiben.ausfertigungen || 1));
+  const n = Math.max(1, Math.min(20, D.anschreiben.ausfertigungen || 1));
   const titel = (k) => { const x = D.paket.find((y) => y.key === k); return !x ? k : x.art === 'trenner' ? `Trennblatt ${x.nr} – ${x.titel}` : (/^[IV]+\//.test(x.nr || '') ? 'Anlage ' + x.nr + ' – ' : '') + x.titel; };
   bpDruck({ titel: `${D.antrag.name} drucken`, name: `${D.antrag.name} – Antragsunterlagen`, merk: 'bauantrag',
     hinweis: 'Links ankreuzen, was ins PDF soll – Auswahl und Reihenfolge der Unterlagen in Schritt 1 und 6.',

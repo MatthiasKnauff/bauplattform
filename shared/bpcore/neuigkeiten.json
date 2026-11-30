@@ -6053,5 +6053,13 @@
   "titel": "Drucken nach Papierformat",
   "text": "Hat ein PDF Seiten in verschiedenen Formaten – etwa der Bauantrag mit A4-Formularen und A3-Plänen –, bietet „🖨 Drucken“ jetzt je Format einen eigenen Druckauftrag an. So werden A3-Pläne nicht mehr auf A4 verkleinert. Im Druckfenster „Tatsächliche Größe“ und das passende Papier wählen.",
   "ziel": ".bed-bar [data-d=\"druck\"]"
+ },
+ {
+  "id": "ausfertigungen-insgesamt-1130",
+  "datum": "2026-11-30",
+  "app": "bauantrag",
+  "titel": "Ausfertigungen zählen alle Exemplare",
+  "text": "Die Zahl der Ausfertigungen am Anschreiben an die Bauaufsicht zählt jetzt alle Exemplare. Mit Anschreiben an die Bauherrschaft geht eines davon an sie – „3-fach“ heißt also 2 für die Bauaufsicht und 1 für die Bauherrschaft. Das Anschreiben an die Bauherrschaft hat keine eigene Zahl mehr.",
+  "ziel": "[data-baaus]"
  }
 ]

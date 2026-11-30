@@ -257,7 +257,8 @@ function paketPruefenHtml() {
           ${b && b.personen.length ? `<span class="bap-pers">${b.personen.map((p) => `<button type="button" class="bap-t" data-bapers="${esc(p)}">${esc(p)}</button>`).join('')}</span>` : ''}</label>
         <label class="ba-f"><span>Aktenzeichen (falls schon bekannt)</span><input data-baa="aktenzeichen" value="${esc(A.aktenzeichen)}"></label>
         <label class="ba-f w2"><span>Empfänger:in (Anschrift)</span><textarea rows="3" data-baa="empfaenger">${esc(A.empfaenger)}</textarea></label>
-        <label class="ba-f"><span>Ausfertigungen</span><span class="seg" role="group">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-baaus="${n}" class="${+A.ausfertigungen === n ? 'on' : ''}">${n}-fach</button>`).join('')}</span></label>
+        <label class="ba-f"><span>Ausfertigungen insgesamt</span><span class="seg" role="group">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-baaus="${n}" class="${+A.ausfertigungen === n ? 'on' : ''}">${n}-fach</button>`).join('')}</span>
+          ${B && B.an && A.ausfertigungen > 1 ? `<small class="ba-hilfe">davon ${A.behoerde} für die Bauaufsicht und 1 für die Bauherrschaft</small>` : B && B.an ? '<small class="ba-hilfe">die eine Ausfertigung geht an die Bauaufsicht – für die Bauherrschaft bleibt keine</small>' : ''}</label>
         <label class="ba-f w"><span>Betreff</span><textarea rows="2" data-baa="betreff">${esc(A.betreff)}</textarea></label>
         <label class="ba-f"><span>Anlagen im Anschreiben</span><span class="seg" role="group"><button type="button" data-baanl="liste" class="${A.anlagen !== 'verweis' ? 'on' : ''}">ausgeschrieben</button><button type="button" data-baanl="verweis" class="${A.anlagen === 'verweis' ? 'on' : ''}">gemäß Inhaltsverzeichnis</button></span></label>
         <label class="ba-f w"><span>Text ${A.text !== A.text_vorgabe ? '<button type="button" class="ba-q" data-batextvor title="Text wieder aus den Angaben des Antrags">↺ Vorschlag</button>' : ''}</span><textarea rows="8" data-baa="text">${esc(A.text)}</textarea></label>
@@ -265,7 +266,6 @@ function paketPruefenHtml() {
     <div class="ba-k"><h3>${an('data-babhan', B.an, 'Anschreiben an die Bauherrschaft')} Anschreiben an die Bauherrschaft<span class="mute">begleitet ihre Ausfertigung</span></h3>
       ${B.an ? `<div class="ba-g">
         <label class="ba-f w2"><span>Empfänger:in (Anschrift)</span><textarea rows="3" data-babh="empfaenger">${esc(B.empfaenger)}</textarea></label>
-        <label class="ba-f"><span>Ausfertigungen</span><span class="seg" role="group">${[1, 2, 3].map((n) => `<button type="button" data-babhaus="${n}" class="${+B.ausfertigungen === n ? 'on' : ''}">${n}-fach</button>`).join('')}</span></label>
         <label class="ba-f w"><span>Betreff</span><textarea rows="2" data-babh="betreff">${esc(B.betreff)}</textarea></label>
         <label class="ba-f w"><span>Text ${B.text !== B.text_vorgabe ? '<button type="button" class="ba-q" data-babhvor title="Text wieder aus den Angaben des Antrags">↺ Vorschlag</button>' : ''}</span><textarea rows="7" data-babh="text">${esc(B.text)}</textarea></label>
       </div><button type="button" class="btn sm" data-babhansehen>Anschreiben ansehen</button>` : '<p class="ba-hilfe" style="margin:0">Ohne Anschreiben an die Bauherrschaft.</p>'}</div>
@@ -283,13 +283,12 @@ async function baPaket(body, text) {
     const z = { anschreiben: { an: vorher.a.an, empfaenger: vorher.a.empfaenger, ansprechpartner: vorher.a.ansprechpartner, aktenzeichen: vorher.a.aktenzeichen,
       text: vorher.a.text, betreff: vorher.a.betreff, ausfertigungen: vorher.a.ausfertigungen } };
     D = await api(`api/antraege/${id}/paket`, 'PUT', body.deckblatt ? { deckblatt: { an: vorher.d.an } } : body.trenner ? { trenner: body._alt }
-      : body.anschreiben_bh ? { anschreiben_bh: { an: vorher.b.an, empfaenger: vorher.b.empfaenger, text: vorher.b.text, betreff: vorher.b.betreff, ausfertigungen: vorher.b.ausfertigungen } } : z); zeichne(); }, { neu: async () => { D = await api('api/antraege/' + id); zeichne(); } }); }
+      : body.anschreiben_bh ? { anschreiben_bh: { an: vorher.b.an, empfaenger: vorher.b.empfaenger, text: vorher.b.text, betreff: vorher.b.betreff } } : z); zeichne(); }, { neu: async () => { D = await api('api/antraege/' + id); zeichne(); } }); }
   catch (e) { toast(e.message, true); }
 }
 V.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-baan],[data-badeck],[data-baaus],[data-batextvor],[data-baansehen],[data-bapers],[data-babhan],[data-babhaus],[data-babhvor],[data-babhansehen]'); if (!b || !D) return;
+  const b = e.target.closest('[data-baan],[data-badeck],[data-baaus],[data-batextvor],[data-baansehen],[data-bapers],[data-babhan],[data-babhvor],[data-babhansehen]'); if (!b || !D) return;
   if (b.dataset.babhan !== undefined) return baPaket({ anschreiben_bh: { an: !D.anschreiben_bh.an } }, D.anschreiben_bh.an ? 'Ohne Anschreiben an die Bauherrschaft' : 'Mit Anschreiben an die Bauherrschaft');
-  if (b.dataset.babhaus) return baPaket({ anschreiben_bh: { ausfertigungen: +b.dataset.babhaus } }, `Bauherrschaft: ${b.dataset.babhaus}-fache Ausfertigung`);
   if (b.dataset.babhvor !== undefined) return baPaket({ anschreiben_bh: { text: '' } }, 'Text an die Bauherrschaft wieder als Vorschlag');
   if (b.dataset.babhansehen !== undefined) return BPHead.ansehen([{ url: `api/antraege/${AID}/anschreiben_bh.pdf?t=${Date.now()}`, typ: 'pdf', name: 'Anschreiben an die Bauherrschaft' }]);
   if (b.dataset.baan !== undefined) return baPaket({ anschreiben: { an: !D.anschreiben.an } }, D.anschreiben.an ? 'Ohne Anschreiben' : 'Mit Anschreiben');

@@ -108,11 +108,7 @@ def paket_setzen(aid):
                     A[f] = str(b["anschreiben_bh"][f] or "").strip()[:n]
             if "an" in b["anschreiben_bh"]:
                 A["an"] = bool(b["anschreiben_bh"]["an"])
-            if "ausfertigungen" in b["anschreiben_bh"]:
-                try:
-                    A["ausfertigungen"] = max(1, min(9, int(b["anschreiben_bh"]["ausfertigungen"])))
-                except (TypeError, ValueError):
-                    pass
+            A.pop("ausfertigungen", None)   # seit 30.11.2026 keine eigene Zahl – eine der Ausfertigungen insgesamt
             P["anschreiben_bh"] = A
         if k.startswith("u") and b.get("nutzung") in ("ausfuellen", "beilegen"):
             c.execute("UPDATE bauantrag_unterlage SET art=? WHERE id=? AND antrag_id=?", (b["nutzung"], int(k[1:]), aid))
@@ -338,7 +334,7 @@ def paket(aid):
             if not data:
                 return jsonify(error=fehler), 409
             data = data if nur_bh else BAN.ausfertigungen_pdf(data, ausf)
-            if nur is not None and "anschreiben_bh" in nur and not nur_bh:   # das Anschreiben an die Bauherrschaft einmal vorne, nicht je Ausfertigung
+            if nur is not None and "anschreiben_bh" in nur and not nur_bh:   # das Anschreiben an die Bauherrschaft einmal vorne (vor ihrer Ausfertigung), nicht je Ausfertigung
                 from pypdf import PdfReader, PdfWriter
                 import io
                 w = PdfWriter()
@@ -398,7 +394,7 @@ def behoerden():
 
 
 def anschreiben_pdf(c, a, W, A, projekt, G=None, bauherr=False):
-    """bauherr: Anschreiben an die Bauherrschaft (ohne z. Hd., Aktenzeichen und Anlagenliste – nur die Zahl der Ausfertigungen).
+    """bauherr: Anschreiben an die Bauherrschaft (ohne z. Hd., Aktenzeichen und Anlagenliste – eine Ausfertigung als Anlage).
     Anschreiben an die Bauaufsicht als Brief (Druck-Layout „Bauantrag – Anschreiben“, wie die Rügen): Briefkopf, Anschrift im Fenster,
     Datum, Bearbeiter, Betreff, Text, Anlagen-Hinweis."""
     import base64
@@ -457,9 +453,9 @@ def anschreiben_pdf(c, a, W, A, projekt, G=None, bauherr=False):
     E = [e for s in (G or []) for e in s["eintraege"]]
     if bauherr:
         zeile("Anlage", True)
-        zeile(f"Antragsunterlagen in {A['ausfertigungen']}-facher Ausfertigung")
+        zeile("Antragsunterlagen in einer Ausfertigung")
     elif A.get("anlagen", "liste") == "liste" and E:   # Anlagen ausgeschrieben, Nachzureichendes extra
-        zeile(f"Anlagen (Bauvorlagen in {A['ausfertigungen']}-facher Ausfertigung)", True)
+        zeile(f"Anlagen (Bauvorlagen in {A['behoerde']}-facher Ausfertigung)", True)
         for s in G:
             da = [e for e in s["eintraege"] if e["stand"] == "bei"]
             if da:
@@ -471,7 +467,7 @@ def anschreiben_pdf(c, a, W, A, projekt, G=None, bauherr=False):
                 zeile(f"{txt}: " + "; ".join(f"{e['nr']} {e['titel']}" for e in R2), True)
     else:
         zeile("Anlagen", True)
-        zeile(f"Bauvorlagen in {A['ausfertigungen']}-facher Ausfertigung gemäß Inhaltsverzeichnis")
+        zeile(f"Bauvorlagen in {A['behoerde']}-facher Ausfertigung gemäß Inhaltsverzeichnis")
     cv.save()
     return briefbogen.unterlegen(buf.getvalue(), unter, seiten=1) if unter else buf.getvalue()
 

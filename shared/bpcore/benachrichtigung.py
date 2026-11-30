@@ -8,7 +8,7 @@ from datetime import datetime
 
 ARTEN = {"planversand": "Planversand", "plotauftrag": "Plotauftrag", "maengelruege": "Mängelrüge", "terminruege": "Terminrüge (Behinderung/Verzug)",
          "nachricht": "Nachricht", "vorgang": "Vorgang", "angebotsbesprechung": "Angebotsbesprechung", "bauvertrag": "Bauvertrag",
-         "auftragsschreiben": "Auftragsschreiben"}
+         "auftragsschreiben": "Auftragsschreiben", "neuigkeiten": "Neuigkeiten-Mail"}
 WEGE = {"mail": "per E-Mail", "weiterleiten": "an mich zum Weiterleiten", "pdf": "als PDF (selbst zugestellt)"}
 
 

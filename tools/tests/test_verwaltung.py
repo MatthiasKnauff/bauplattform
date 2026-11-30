@@ -615,3 +615,38 @@ def test_umzug_benutzer_darstellung(ctx):
         c.get("/adressen/api/bp/umzug/benutzer", expect=403)   # kein Administrator
     finally:
         ctx.admin.delete(f"/verwaltung/api/users/{uid}", expect=200)
+
+
+# ---------------------------------------------------------------- Neuigkeiten-Mail (Verwaltung → Büro, 30.11.2026)
+PNG_1PX = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                        "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
+
+
+def test_neuigkeiten_mail(ctx):
+    """Entwurf je Person mit Neuigkeiten und freier Meldung, Bild im Entwurf, Vorschau wie die Mail, Prüfungen vor dem Senden;
+    nur für Administrator:innen (plattform/neumail.py)."""
+    a, V = ctx.admin, "/verwaltung/api/neumail"
+    alt = a.gj(V)["entwurf"]
+    try:
+        j = a.gj(V)
+        pruefe(j["neuigkeiten"] and {"id", "titel", "app", "verschickt"} <= set(j["neuigkeiten"][0]), "Neuigkeiten zum Aufnehmen")
+        n = j["neuigkeiten"][0]
+        bid = a.post(f"{V}/bild", dateien={"bild": ("b.png", PNG_1PX, "image/png")}).json["id"]
+        a.post(f"{V}/bild", dateien={"bild": ("b.txt", b"kein Bild", "text/plain")}, expect=400)
+        gleich(a.get(f"{V}/bild/{bid}").body[:8], PNG_1PX[:8], "Bild zurück")
+        e = a.uj(V, {"an": "kollegen@beispiel.test", "betreff": "Neu im Bauportal – Test", "einleitung": "Hallo zusammen",
+                     "meldungen": [{"quelle": "neu", "nid": n["id"], "titel": n["titel"], "text": n["text"], "app": n["app"]},
+                                   {"quelle": "frei", "schild": "gewusst", "titel": "Ordner sind schon da", "text": "Legt die Ordner an.",
+                                    "schritte": ["Projekt anlegen", "bestätigen"], "bild": bid, "app": "plaene"}]})["entwurf"]
+        gleich([m["bild"] for m in e["meldungen"]], [None, bid], "Bild an der freien Meldung")
+        gleich(a.gj(V)["entwurf"]["meldungen"][1]["titel"], "Ordner sind schon da", "Entwurf gespeichert")
+        h = a.pj(f"{V}/vorschau", e)["html"]
+        pruefe("SCHON GEWUSST?" in h and "Ordner sind schon da" in h and "data:image/png;base64," in h and "<li>Projekt anlegen</li>" in h, "Vorschau = Mail")
+        a.post(f"{V}/senden", {"entwurf": {**e, "an": "keine-adresse"}}, expect=400)
+        a.post(f"{V}/senden", {"entwurf": {**e, "meldungen": []}}, expect=400)
+        a.post(f"{V}/senden", {"entwurf": {**e, "meldungen": [{"titel": ""}]}}, expect=400)
+        ctx.anmelden("Anna Bauer").get(V, expect=403)
+        a.delete(V)
+        gleich(a.gj(V)["entwurf"]["meldungen"], [], "neu beginnen")
+    finally:
+        a.put(V, alt)

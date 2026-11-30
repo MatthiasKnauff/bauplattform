@@ -550,7 +550,7 @@ def blueprint(get_user=None):
     # ---- aktuelles Projekt des Benutzers (Projekt des Bautagebuchs; gilt in allen Apps)
     @bp.route("/api/bp/neu", methods=["GET", "PUT"])
     def neu_api():
-        """Neuigkeiten: GET ungesehene (?alle=1: die der letzten 60 Tage) · PUT {ids} als gesehen merken."""
+        """Neuigkeiten: GET ungesehene (?alle=1: die der letzten 60 Tage, ?id=…: genau diese) · PUT {ids} als gesehen merken."""
         u = user()
         if not u:
             return jsonify(error="Nicht angemeldet"), 401
@@ -559,6 +559,9 @@ def blueprint(get_user=None):
             if request.method == "PUT":
                 ids = (request.get_json(silent=True) or {}).get("ids") or []
                 return jsonify(ok=True, n=neuigkeiten.merken(c, u["id"], ids if isinstance(ids, list) else []))
+            if request.args.get("id"):   # eine bestimmte (Link aus der Neuigkeiten-Mail), gleich wie alt
+                nid = request.args["id"]
+                return jsonify(eintraege=[x for x in neuigkeiten.laden() if x["id"] == nid and (not x.get("app") or x["app"] in apps)])
             if request.args.get("alle") == "1":
                 return jsonify(eintraege=neuigkeiten.neueste(apps))
             if request.args.get("verlauf") == "1":   # Änderungen im „?“: alles seit Beginn, mit gesehen

@@ -12,8 +12,10 @@ from bpcore import ausschreibung, briefbogen, db, personal as PE, layout, papier
 from bpcore import einstellungen as bpeinst   # nicht „einstellungen“: so heißt hier schon eine Route
 from bpcore import logo as bplogo
 import common as C
+import neumail
 
 app = C.make_app(__name__)
+neumail.routen(app)   # Verwaltung → Büro → Neuigkeiten-Mail (plattform/neumail.py)
 NAME_MAX = 40
 _ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 SERVICES = [  # interne Adressen im Docker-Netz

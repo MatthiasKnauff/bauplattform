@@ -1,7 +1,8 @@
 /* Neuigkeiten – gemeinsamer Baustein (/bp/neu.js, lädt head.js von selbst): was in einem neuen Stand dazukam, einmal je Benutzer.
    Startseite: Überblick über alles Ungesehene (je App, mit „Zeigen ›“). In einer App: Rundgang Schritt für Schritt mit Scheinwerfer
    auf der Stelle (ziel). Gesehen merkt der Server (/api/bp/neu), also auf allen Geräten. Alles seit Beginn: „?“ in der Kopfleiste → Änderungen (hilfeseite.js).
-   Einträge: shared/bpcore/neuigkeiten.json – {id, datum, app, titel, text, ziel, hash, klick}. */
+   Einträge: shared/bpcore/neuigkeiten.json – {id, datum, app, titel, text, ziel, hash, klick}.
+   ?neu=<id> in der Adresse (Knopf der Neuigkeiten-Mail, plattform/neumail.py): Rundgang nur mit dieser Neuigkeit. */
 (() => {
   if (window.bpNeu) return;
   const NUR_TEST_AUS = false;   // true: Rundgang und Überblick auch in der Produktion von selbst
@@ -104,6 +105,13 @@
 
   async function start() {
     if (window.top !== window || !H || !H.me || offenEl.length || navigator.webdriver) return;   // nicht in Tests (automatisch gesteuerter Browser)
+    const q = new URLSearchParams(location.search), nid = q.get('neu');
+    if (nid) {   // aus der Neuigkeiten-Mail (?neu=<id>): genau diese Neuigkeit an ihrer Stelle zeigen, danach die Adresse ohne ?neu
+      q.delete('neu'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      let A; try { A = (await fetch('api/bp/neu?id=' + encodeURIComponent(nid), { credentials: 'same-origin' }).then((r) => r.json())).eintraege || []; } catch { return; }
+      const x = A[0];
+      if (x) { TOUR.set(null); setTimeout(() => rundgang([x]), 1200); return; }
+    }
     const T = TOUR.get();
     if (T && Date.now() - (T.t || 0) < 10 * 60 * 1000) {   // Rundgang läuft über die Apps: hier weitermachen
       let A; try { A = (await api('alle')).eintraege || []; } catch { return; }

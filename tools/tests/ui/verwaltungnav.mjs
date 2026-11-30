@@ -9,7 +9,7 @@ export async function verwaltungNavPruefen(browser, repo) {
   const KASTEN = path.join(repo, 'shared/bpcore/head'), STAT = path.join(repo, 'plattform/static');
   const BK = /BAUKASTEN = \(([^)]*)\)/.exec(fs.readFileSync(path.join(repo, 'shared/bpcore/head.py'), 'utf8'))[1].match(/"[^"]+"/g).map((s) => s.slice(1, -1));
   const baukasten = 'void 0;\n' + BK.map((f) => fs.readFileSync(path.join(KASTEN, f), 'utf8')).join('\n;\n');
-  let mailAus = '0'; const gesetzt = [];
+  let mailAus = '0'; const gesetzt = [], NMS = [];
   const fehler = [], pruef = (ok, t) => { if (!ok) fehler.push(t); };
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } }), p = await ctx.newPage();
   p.on('pageerror', (e) => fehler.push('JavaScript-Fehler: ' + String(e.message || e).split('\n')[0]));
@@ -28,6 +28,11 @@ export async function verwaltungNavPruefen(browser, repo) {
       apps_liste: [{ key: 'zeiten', name: 'Zeiten', seiten: [] }, { key: 'ava', name: 'Ausschreibung & Abrechnung', seiten: [] }] });
     if (pf === 'api/platform') return J({ apps: [], projekte: [] });
     if (pf === 'api/bp/ki') return J({ choice: 'ollama', providers: [{ key: 'ollama', label: 'Ollama', ok: true }] });
+    if (pf === 'api/neumail') { if (r.request().method() !== 'GET') { NMS.push(r.request().postDataJSON()); return J({ entwurf: NMS[NMS.length - 1] }); }
+      return J({ entwurf: { an: '', betreff: 'Neu im Bauportal', einleitung: '', meldungen: [] }, an: ['team@buero.de'], ich: 'ich@buero.de', mail: true,
+        neuigkeiten: [{ id: 'n1', datum: '2026-11-30', app: 'bauantrag', titel: 'Ausfertigungen auch als freie Zahl', text: 'Jede Zahl bis 20.', hash: '', verschickt: '' },
+          { id: 'n2', datum: '2026-11-29', app: 'aufgaben', titel: 'Verschickte Rügen als PDF', text: 'Im Verlauf.', hash: '', verschickt: '2026-11-30' }] }); }
+    if (pf === 'api/neumail/vorschau') { const b = r.request().postDataJSON(); return J({ html: '<p id="vs">' + b.meldungen.map((m) => m.titel).join(' / ') + '</p>' }); }
     if (pf === 'api/bp/ki/stufen') return J({ buero: true, extern: false, grund: { extern: 'nicht erlaubt' } });
     if (/(^|\/)api\//.test(pf)) return J(/liste|kontakte|neuigkeit|projects|users|verlauf|fehler|akquisen|sessions/.test(pf) ? [] : {});
     return r.fulfill({ status: 404, body: '' });
@@ -68,6 +73,23 @@ export async function verwaltungNavPruefen(browser, repo) {
         return { hoch: hoch.length, seite: document.documentElement.scrollWidth <= innerWidth, gf: gf.length && gf.every((b) => !b.disabled), aus: (document.querySelector('.ro-t [data-roapp="r0"][data-app="zeiten"].pri') || {}).dataset?.s }; });
       pruef(!r.hoch && r.seite && r.gf && r.aus === 'aus', 'Rollen & Rechte bei 1.000 px: ' + JSON.stringify(r));
       if (process.env.BILD3) await p.screenshot({ path: process.env.BILD3, fullPage: true });
+    }
+    {   // 30.11.2026: Neuigkeiten-Mail (Verwaltung → Büro) – Neuigkeit aufnehmen, Überschrift tippen: Liste und Vorschau folgen, das Suchfeld bleibt stehen
+      await p.setViewportSize({ width: 1400, height: 900 });
+      await p.goto('http://adm.test/verwaltung/#neumail'); await p.waitForSelector('#nmListe [data-nmn="n1"]', { timeout: 8000 });
+      const nav = await p.evaluate(() => !!document.querySelector('#navL [data-adm="neumail"].on, #navL .on[data-adm="neumail"]'));
+      const q = await p.$('#nmQ'); await p.fill('#nmQ', 'rüge'); const nurEine = await p.evaluate(() => [...document.querySelectorAll('#nmListe [data-nmn]')].map((x) => x.dataset.nmn).join());
+      await p.fill('#nmQ', ''); const dasselbe = await p.evaluate((el) => el === document.querySelector('#nmQ'), q);
+      await p.click('#nmListe [data-nmn="n1"]'); await p.waitForSelector('#nmDrin [data-nmk].on', { timeout: 5000 });
+      await p.click('[data-nm="frei"]'); await p.fill('#nmEd [data-nmf="titel"]', 'Ordner sind schon da');
+      await p.waitForFunction(() => /Ordner sind schon da/.test((document.querySelector('#nmVs') || {}).srcdoc || ''), null, { timeout: 5000 });
+      await p.waitForTimeout(800);
+      const st = await p.evaluate(() => ({ drin: [...document.querySelectorAll('#nmDrin [data-nmk] b')].map((x) => x.textContent), schild: (document.querySelector('#nmEd [data-nms].on') || {}).textContent,
+        weg: !!document.querySelector('#nmListe [data-nmn="n1"]'), grau: document.querySelector('#nmListe [data-nmn="n2"]').classList.contains('weg') }));
+      const zuletzt = NMS[NMS.length - 1] || { meldungen: [] };
+      pruef(nav && nurEine === 'n2' && dasselbe && st.drin.join('|') === 'Ausfertigungen auch als freie Zahl|Ordner sind schon da' && st.schild === 'Schon gewusst?' && !st.weg && st.grau
+        && zuletzt.meldungen.length === 2 && zuletzt.meldungen[1].titel === 'Ordner sind schon da', 'Neuigkeiten-Mail: ' + JSON.stringify({ nav, nurEine, dasselbe, st, zuletzt }));
+      if (process.env.BILD4) await p.screenshot({ path: process.env.BILD4 });
     }
   } catch (e) { fehler.push('bricht ab – ' + String(e.message).split('\n')[0]); }
   await ctx.close();

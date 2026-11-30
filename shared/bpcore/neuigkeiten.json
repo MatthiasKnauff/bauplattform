@@ -6077,5 +6077,13 @@
   "titel": "Ausfertigungen auch als freie Zahl",
   "text": "Neben 1- bis 5-fach lässt sich jetzt jede Zahl bis 20 eintragen (mit − / +). Sie zählt alle Exemplare – so viele druckt die Druckseite.",
   "ziel": "[data-baausf]"
+ },
+ {
+  "id": "neumail-1130",
+  "datum": "2026-11-30",
+  "app": "admin",
+  "titel": "Neuigkeiten per Mail an die Kollegen",
+  "text": "Unter Büro → „Neuigkeiten-Mail“ stellst du Meldungen zusammen – aus den Neuigkeiten oder frei, als „Neu“ oder „Schon gewusst?“, mit Bild und Schritten – und schickst sie als gestaltete Mail an eine Adresse. Der Knopf in der Mail zeigt die Stelle im Bauportal.",
+  "ziel": "#navL [data-adm=\"neumail\"]"
  }
 ]

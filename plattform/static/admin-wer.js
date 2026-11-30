@@ -21,10 +21,11 @@ function blockDerSeite(t = tab, st = data.stab || 'allgemein', sys = data.sys) {
   return sys ? 'system' : '';
 }
 const NUR_ADMIN_SYS = ['bugs', 'hilfe', 'fehler', 'altpdf'];   // Meldungen der Benutzer und Aufräumen bleiben beim Administrator
-const darfSeite = (t, st, sys) => { if (t === 'einstellungen' && st === 'mail' && ZUGANG()) return true; if (t === 'einstellungen' && st === 'datenschutz') return ADMIN() || !!(me && me.datenschutz);   /* eigenes Recht */ const b = blockDerSeite(t, st, sys); return ADMIN() || (!b || !!STUFE()[b]) && !(t === 'system' && NUR_ADMIN_SYS.includes(sys)); };
+const darfSeite = (t, st, sys) => { if (t === 'neumail') return ADMIN(); if (t === 'einstellungen' && st === 'mail' && ZUGANG()) return true; if (t === 'einstellungen' && st === 'datenschutz') return ADMIN() || !!(me && me.datenschutz);   /* eigenes Recht */ const b = blockDerSeite(t, st, sys); return ADMIN() || (!b || !!STUFE()[b]) && !(t === 'system' && NUR_ADMIN_SYS.includes(sys)); };
 function darfNav(id) {   // Punkte der Navigation links
   if (ADMIN()) return true;
   if (id === 'menschen') return !!STUFE().mitarbeiter;
+  if (id === 'neumail') return false;   // nur Administrator (plattform/neumail.py)
   if (id.startsWith('i:')) return true;   // „Für mich“: jede:r
   if (id.startsWith('s:')) return darfSeite('system', '', id.slice(2));
   if (id.startsWith('e:')) { const R = REGS.find((r) => r[0] === id.slice(2)); return !!R && R[4].some(([k]) => darfSeite('einstellungen', k)); }

@@ -810,6 +810,7 @@
       const c = H.conf || {}; if (!H.me) return;
       if (c.antraege || c.freigeben) H.baustein('antrag').catch(() => {});
       let tour = false; try { tour = !!localStorage.getItem('bp.neu.tour'); } catch { /* egal */ }
+      if (/[?&]neu=/.test(location.search)) tour = true;   // Link „Im Bauportal ansehen“ aus der Neuigkeiten-Mail: Rundgang an dieser Stelle
       if (window.top === window && !navigator.webdriver && (tour || /-test\b/.test(String(c.version || '')))) H.baustein('neu').then(() => bpNeu.start()).catch(() => {});
     }).catch(() => {});
     return H.ready;

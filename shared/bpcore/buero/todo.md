@@ -312,6 +312,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 01.12.2026: Antragspaket und Drucken nach Format – Querformat hochkant gedreht (Adobe mit fester Ausrichtung „Hochformat“ verkleinerte die A3-Pläne).
 - 01.12.2026: Bauantrag – Titel der Trennblätter: eigener Wert gelb, „↺ Standard“ zurück.
 - 01.12.2026: Bauantrag – links nur noch „Schritte“, Vordrucke/Unterlagen/Pläne darunter ohne eigene Rubriken.
 - 01.12.2026: Bauantrag – Antragspaket ohne Aufdruck „ENTWURF“ (gedruckt wird vor dem Einreichen); Textfelder der Vordrucke ohne weiße Fläche über der Beschriftung („Ort, Datum“).

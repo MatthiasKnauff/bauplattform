@@ -449,6 +449,12 @@ def paket_pdf(teile, kopf, deckblatt_an=True, weitere=(), vorn=None, hinten=None
             w.append(rd, outline_item=(f"{nr} {t}" if art == "trenner" else t)[:120])
     if hinten:
         w.append(PdfReader(io.BytesIO(hinten)), outline_item="Packliste")
+    for s in w.pages:   # Querformat (Pläne) hochkant gedreht: so druckt es auch ein Druckfenster mit fester Ausrichtung „Hochformat“ richtig (01.12.2026)
+        br, ho = float(s.mediabox.width), float(s.mediabox.height)
+        if (int(s.get("/Rotate") or 0) // 90) % 2:
+            br, ho = ho, br
+        if br > ho:
+            s.rotate(90)
     sprungmarken(w, n_vorn if deckblatt_an else None, n_vorn + (1 if deckblatt_an else 0))
     out = io.BytesIO(); w.write(out)
     return out.getvalue()

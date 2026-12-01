@@ -61,4 +61,6 @@ def test_seiten_nach_format():
     c.save()
     R = PdfReader(io.BytesIO(SD.seiten(b.getvalue(), [1, 3])))
     gleich(len(R.pages), 2, "nur die A3-Seiten")
-    gleich({round(float(p.mediabox.width)) for p in R.pages}, {1191}, "A3 quer bleibt A3 quer")
+    gleich({round(float(p.mediabox.width)) for p in R.pages}, {1191}, "A3-Blatt unverändert")
+    gleich({int(p.get("/Rotate") or 0) for p in R.pages}, {90}, "A3 quer hochkant gedreht – wie der Drucker das Blatt einzieht")
+    gleich({int(p.get("/Rotate") or 0) for p in PdfReader(io.BytesIO(SD.seiten(b.getvalue(), [0, 2]))).pages}, {0}, "A4 hoch bleibt")

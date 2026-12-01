@@ -1,5 +1,13 @@
 [
  {
+  "id": "bauantrag-plaene-hochkant",
+  "datum": "2026-12-01",
+  "app": "bauantrag",
+  "titel": "A3-Pläne im Antragspaket hochkant",
+  "text": "Pläne im Querformat stehen im Antragspaket jetzt hochkant gedreht. So druckt sie auch Adobe mit „Ausrichtung: Hochformat“ in voller Größe auf A3 – vorher kamen sie verkleinert in einer Ecke heraus. Am Bildschirm stehen sie dafür gedreht. Dasselbe gilt für „Drucken“ in der Druckvorschau: jedes Querformat geht hochkant zum Drucker.",
+  "ziel": "#view"
+ },
+ {
   "id": "bauantrag-trenner-standard",
   "datum": "2026-12-01",
   "app": "bauantrag",

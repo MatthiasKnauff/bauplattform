@@ -30,12 +30,19 @@ def zusammen(pdfs):
 
 
 def seiten(pdf, idx):
-    """Nur diese Seiten (Index ab 0, in dieser Reihenfolge) – Drucken nach Format (druck.js): je Papierformat ein Druckauftrag."""
+    """Nur diese Seiten (Index ab 0, in dieser Reihenfolge) – Drucken nach Format (druck.js): je Papierformat ein Druckauftrag.
+    Querformat wird hochkant gedreht: Drucker ziehen A3 hochkant ein, und der Browser legt eine quer liegende Seite sonst verkleinert
+    auf das hochkant liegende Blatt (01.12.2026)."""
     import io
     from pypdf import PdfReader, PdfWriter
     R = PdfReader(io.BytesIO(pdf)); w = PdfWriter()
     for i in idx:
-        w.add_page(R.pages[i])
+        s = w.add_page(R.pages[i])
+        b, h = float(s.mediabox.width), float(s.mediabox.height)
+        if (int(s.get("/Rotate") or 0) // 90) % 2:
+            b, h = h, b
+        if b > h:
+            s.rotate(90)
     out = io.BytesIO(); w.write(out); return out.getvalue()
 
 

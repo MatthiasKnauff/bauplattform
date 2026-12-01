@@ -165,6 +165,10 @@ def test_antragspaket():
     pruefe("Brandschutz" not in t, "nicht angehakte Unterlagen stehen nicht im PDF")
     pruefe("Nachbarzustimmung" in rd.pages[4].extract_text(), "Trennblatt nennt seinen Inhalt")
     gleich([x["titel"] for x in BP.trenner({"trenner": [{"titel": "Formulare"}]})][:2], ["Formulare", BP.TRENNER[1]], "Trennblatt umbenannt")
+    from pypdf import PdfWriter   # Plan im Querformat: im Paket hochkant gedreht, damit „Hochformat“ im Druckfenster nicht verkleinert (01.12.2026)
+    qw = PdfWriter(); qw.add_blank_page(width=1191, height=842); qb = io.BytesIO(); qw.write(qb)
+    rq = PdfReader(io.BytesIO(BP.paket_pdf([("stueck", "Grundriss", qb.getvalue())], ["Neubau"], deckblatt_an=False)))
+    gleich([int(s.get("/Rotate") or 0) for s in rq.pages], [90], "Plan quer → hochkant gedreht")
     png, n, v = BP.seite_png(scan, 0, 400)
     pruefe(png[:4] == b"\x89PNG" and n == 1 and 0.6 < v < 0.8, "Seite als Bild, hochkant")
 

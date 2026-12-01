@@ -139,9 +139,16 @@
     });
     /* Drucken nach Format (30.11.2026): ein Druckauftrag hat EIN Papier – hat das PDF Seiten in mehreren Formaten (Bauantrag: A4-Formulare + A3-Pläne),
        wird jedes Format ein eigener Auftrag, sonst verkleinert der Browser die A3-Pläne auf A4. Die Seiten teilt der Kern (/api/bp/pdf/seiten). */
+    async function teilDrucken(g) {   // Seiten eines Formats als eigener Auftrag – der Kern trennt sie und dreht Querformat hochkant
+      const fd = new FormData(); fd.append('pdf', new Blob([S._pdfDaten], { type: 'application/pdf' }), 'a.pdf'); fd.append('seiten', JSON.stringify(g.seiten));
+      const r = await fetch('api/bp/pdf/seiten', { method: 'POST', body: fd, credentials: 'same-origin' });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || 'Die Seiten ließen sich nicht trennen (' + r.status + ')');
+      BPHead.pdfDrucken(URL.createObjectURL(await r.blob()));
+    }
     function drucken() {
       const G = formatGruppen(S._pdfFormate || []);
-      if (G.length < 2) return BPHead.pdfDrucken(blobUrl());
+      if (G.length < 2 && !(G[0] && G[0].quer)) return BPHead.pdfDrucken(blobUrl());
+      if (G.length < 2) return teilDrucken(G[0]).catch((er) => meldung(er.message));   // nur Querformat: hochkant gedreht drucken (01.12.2026)
       const gross = G.filter((g) => g.gross);
       const GD = S._gedruckt || (S._gedruckt = new Set()), schluessel = (g) => g.name + '|' + g.seiten.join(',');
       const karte = (g, i) => { const ok = GD.has(schluessel(g));
@@ -156,10 +163,7 @@
         if (m === 'pdf') { close(); return BPHead.ansehen([{ url: blobUrl(), typ: 'pdf', name: o.name || o.titel }]); }
         const i = +m.slice(1), g = G[i]; if (!g) return;
         k.disabled = true;
-        try { const fd = new FormData(); fd.append('pdf', new Blob([S._pdfDaten], { type: 'application/pdf' }), 'a.pdf'); fd.append('seiten', JSON.stringify(g.seiten));
-          const r = await fetch('api/bp/pdf/seiten', { method: 'POST', body: fd, credentials: 'same-origin' });
-          if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || 'Die Seiten ließen sich nicht trennen (' + r.status + ')');
-          BPHead.pdfDrucken(URL.createObjectURL(await r.blob()));
+        try { await teilDrucken(g);
           GD.add(schluessel(g)); bg.querySelector('[data-fkl]').innerHTML = G.map(karte).join(''); }   // nur die Karten neu – das Fenster bleibt stehen
         catch (er) { meldung(er.message); k.disabled = false; }
       });

@@ -312,6 +312,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 01.12.2026: Drucken nach Format – Fenster bleibt offen, gedruckte Formate mit grünem Häkchen (gemerkt bis zum nächsten PDF).
 - 30.11.2026: Bauantrag – Ausfertigungen 1–5-fach oder freie Zahl bis 20.
 - 30.11.2026: Bauantrag – dieselbe Datei nicht mehr doppelt im Paket (hochgeladen + als Datei einer Bauvorlage beigelegt); Dienste räumen bestehende Doppelte einmal weg.
 - 30.11.2026: Bauantrag – Ausfertigungen zählen alle Exemplare (eines davon für die Bauherrschaft), keine eigene Zahl mehr am Anschreiben an die Bauherrschaft.

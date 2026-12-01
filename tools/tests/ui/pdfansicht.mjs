@@ -75,6 +75,11 @@ export async function pdfAnsichtPruefen(browser, repo) {
       pruef(k.length === 2 && /A4 hoch – 2 Seiten/.test(k[0]) && /A3 quer – 2 Seiten/.test(k[1]) && /Seite 2, 4/.test(k[1]), `Druck nach Format: zwei Aufträge – ${JSON.stringify(k)}`);
       await D.p.click('.modal [data-m="f1"]'); await D.p.waitForFunction(() => window.GEDRUCKT === 1, null, { timeout: 5000 }).catch(() => {});
       pruef((window0.seiten || []).includes('[1,3]') && await D.p.evaluate(() => window.GEDRUCKT === 1), `Druck nach Format: A3-Seiten getrennt gedruckt – ${JSON.stringify(window0.seiten)}`);
+      const st = await D.p.evaluate(() => ({ offen: !!document.querySelector('.modal .dz-fk'), ok: [...document.querySelectorAll('.modal .dz-fk')].map((x) => x.classList.contains('dz-ok')), pri: (document.querySelector('.modal .dz-fk .btn.pri') || {}).dataset?.m }));
+      pruef(st.offen && st.ok.join() === 'false,true' && st.pri === 'f0', `Druck nach Format: Fenster bleibt offen, A3 mit Häkchen, A4 als Nächstes – ${JSON.stringify(st)}`);
+      await D.p.click('.modal [data-m="zu"]'); await D.p.click('.bed-bar [data-d="druck"]'); await D.p.waitForSelector('.modal .dz-fk', { timeout: 5000 });
+      pruef(await D.p.evaluate(() => document.querySelectorAll('.modal .dz-ok').length === 1), 'Druck nach Format: wieder geöffnet ohne das Häkchen');
+      if (process.env.DZ_BILD) await D.p.screenshot({ path: process.env.DZ_BILD });
       await D.ctx.close();
     }
   } catch (e) { fehler.push('Prüfung bricht ab – ' + String(e.message).split('\n')[0]); }

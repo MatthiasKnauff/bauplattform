@@ -103,6 +103,7 @@
       } else { const u = o.url(teile()); url = u + (u.includes('?') ? '&' : '?') + 't=' + Date.now() + qs + layQs() + (EDIT && !GEN ? '&stempel=0' : ''); }
       const n = await BPHead.pdfIn(S, url, { box: 'bed-p', breite: 820, ruhig: true, daten: true, top: S.scrollTop });
       bereit = n > 0 && !!S._pdfDaten;
+      S._gedruckt = new Set();   // Drucken nach Format: welche Formate dieses PDFs schon gedruckt sind (neues PDF = neu anfangen)
     }
     const blobUrl = () => URL.createObjectURL(new Blob([S._pdfDaten], { type: 'application/pdf' }));
     const zu = () => { S._pdfTok = (S._pdfTok || 0) + 1; ov.remove(); document.body.style.overflow = ''; };
@@ -142,19 +143,25 @@
       const G = formatGruppen(S._pdfFormate || []);
       if (G.length < 2) return BPHead.pdfDrucken(blobUrl());
       const gross = G.filter((g) => g.gross);
+      const GD = S._gedruckt || (S._gedruckt = new Set()), schluessel = (g) => g.name + '|' + g.seiten.join(',');
+      const karte = (g, i) => { const ok = GD.has(schluessel(g));
+        return `<div class="dz-fk${ok ? ' dz-ok' : ''}" data-fk="${i}"><span><b>${ok ? '<span class="dz-hk" aria-label="gedruckt">✓</span> ' : ''}${i + 1} · ${esc(g.name)} ${esc(g.lage)}</b> – ${g.seiten.length} ${g.seiten.length === 1 ? 'Seite' : 'Seiten'}<br><small class="hint">Seite ${esc(bereiche(g.seiten))}${ok ? ' · gedruckt' : ''}</small></span><button type="button" class="btn${ok || G.findIndex((x) => !GD.has(schluessel(x))) !== i ? '' : ' pri'}" data-m="f${i}">${ok ? 'Nochmal drucken' : esc(g.name) + '-Seiten drucken'}</button></div>`; };
+      /* bleibt offen, bis „Schließen“ – jedes gedruckte Format bekommt ein grünes Häkchen (gesetzt beim Klick: ob das Papier wirklich herauskam,
+         meldet der Browser nicht); öffnet man es wieder, stehen die Häkchen noch da (S._gedruckt, bis ein neues PDF lädt) – 01.12.2026 */
       const bg = modalBox(`<h3>${esc(o.titel)} drucken</h3><p style="margin:0 0 .4rem">Das PDF hat Seiten in ${G.length} Formaten. Jedes Format ist ein eigener Druckauftrag, damit nichts verkleinert wird.</p>
-        ${G.map((g, i) => `<div class="dz-fk"><span><b>${i + 1} · ${esc(g.name)} ${esc(g.lage)}</b> – ${g.seiten.length} ${g.seiten.length === 1 ? 'Seite' : 'Seiten'}<br><small class="hint">Seite ${esc(bereiche(g.seiten))}</small></span><button type="button" class="btn${i ? '' : ' pri'}" data-m="f${i}">${esc(g.name)}-Seiten drucken</button></div>`).join('')}
+        <div data-fkl>${G.map(karte).join('')}</div>
         <p class="hint" style="margin:.5rem 0 0">Im Druckfenster „Tatsächliche Größe“ und das passende Papier wählen – nicht „An Seite anpassen“.${gross.length ? ` ${esc(gross.map((g) => g.name).join(', '))} druckt das Büro nicht selbst – über „✉ Senden“ an den Plotdienst.` : ''}</p>
         <div class="row" style="flex-direction:row;justify-content:flex-end;gap:.4rem;margin-top:.8rem"><button type="button" class="btn" data-m="pdf">Ganzes PDF speichern</button><button type="button" class="btn" data-m="zu">Schließen</button></div>`, async (m, _bg, close, k) => {
         if (m === 'zu') return close();
         if (m === 'pdf') { close(); return BPHead.ansehen([{ url: blobUrl(), typ: 'pdf', name: o.name || o.titel }]); }
-        const g = G[+m.slice(1)]; if (!g) return;
+        const i = +m.slice(1), g = G[i]; if (!g) return;
         k.disabled = true;
         try { const fd = new FormData(); fd.append('pdf', new Blob([S._pdfDaten], { type: 'application/pdf' }), 'a.pdf'); fd.append('seiten', JSON.stringify(g.seiten));
           const r = await fetch('api/bp/pdf/seiten', { method: 'POST', body: fd, credentials: 'same-origin' });
           if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || 'Die Seiten ließen sich nicht trennen (' + r.status + ')');
-          BPHead.pdfDrucken(URL.createObjectURL(await r.blob())); }
-        catch (er) { meldung(er.message); } finally { k.disabled = false; }
+          BPHead.pdfDrucken(URL.createObjectURL(await r.blob()));
+          GD.add(schluessel(g)); bg.querySelector('[data-fkl]').innerHTML = G.map(karte).join(''); }   // nur die Karten neu – das Fenster bleibt stehen
+        catch (er) { meldung(er.message); k.disabled = false; }
       });
       return bg;
     }

@@ -6085,5 +6085,13 @@
   "titel": "Neuigkeiten per Mail an die Kollegen",
   "text": "Unter Büro → „Neuigkeiten-Mail“ stellst du Meldungen zusammen – aus den Neuigkeiten oder frei, als „Neu“ oder „Schon gewusst?“, mit Bild und Schritten – und schickst sie als gestaltete Mail an eine Adresse. Der Knopf in der Mail zeigt die Stelle im Bauportal.",
   "ziel": "#navL [data-adm=\"neumail\"]"
+ },
+ {
+  "id": "druck-format-haken-1201",
+  "datum": "2026-12-01",
+  "app": "",
+  "titel": "Drucken nach Format: Fenster bleibt offen",
+  "text": "Beim Drucken nach Papierformat bleibt das Fenster nach dem ersten Auftrag offen. Jedes gedruckte Format bekommt ein grünes Häkchen, das nächste ist hervorgehoben. Auch wieder geöffnet stehen die Häkchen noch da, bis sich das PDF ändert.",
+  "ziel": ".bed-bar [data-d=\"druck\"]"
  }
 ]

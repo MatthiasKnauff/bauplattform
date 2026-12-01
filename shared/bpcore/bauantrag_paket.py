@@ -115,7 +115,7 @@ def stuecke(c, a, W, land="NW"):
         out.append({"key": k, "art": "unterlage", "titel": u["name"], "nutzung": u["art"], "felder": _u_felder(c, u, a["project_id"]), "pfad": u["pfad"],
                     "platziert": len(PL.get(u["sha256"]) or []), "an": k not in (P.get("aus") or []), "vorschlag": ""})
     for i, t in enumerate(trenner(P), 1):
-        out.append({"key": f"t{i}", "art": "trenner", "nr": str(i), "titel": t["titel"], "an": f"t{i}" not in (P.get("aus") or []), "felder": 0, "platziert": 0, "vorschlag": ""})
+        out.append({"key": f"t{i}", "art": "trenner", "nr": str(i), "titel": t["titel"], "standard": TRENNER[i - 1], "an": f"t{i}" not in (P.get("aus") or []), "felder": 0, "platziert": 0, "vorschlag": ""})
     reihe = [k for k in (P.get("reihe") or []) if any(x["key"] == k for x in out)]
     an = [x["key"] for x in out if x["an"]]
     if not any(k.startswith("t") for k in reihe):   # Vorgabe: Trennblatt 1 vor die Vordrucke, 2–5 vor die eigenen Unterlagen

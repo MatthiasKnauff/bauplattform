@@ -246,7 +246,7 @@ function paketPruefenHtml() {
   const aus = D.paket.filter((x) => x.art === 'trenner' && !x.an);
   const zeile = (x) => x.art === 'trenner'
     ? `<tr class="bap-tr" data-bapkey="${x.key}"><td class="bap-z" draggable="true" data-bapzieh="${x.key}">⋮⋮</td><td class="bap-c">${an(`data-bapan="${x.key}"`, true, 'Trennblatt weglassen')}</td>
-        <td><span class="bap-tn">${esc(x.nr)}</span><input class="bap-ti" data-baptitel="${x.nr}" value="${esc(x.titel)}" aria-label="Titel Trennblatt ${x.nr}"></td><td class="bap-a"><div><button type="button" class="btn sm" data-bapsehen="${x.key}">Ansehen</button></div></td></tr>`
+        <td><span class="bap-tn">${esc(x.nr)}</span><input class="bap-ti${x.standard && x.titel !== x.standard ? ' e' : ''}" data-baptitel="${x.nr}" value="${esc(x.titel)}" aria-label="Titel Trennblatt ${x.nr}">${x.standard && x.titel !== x.standard ? `<button type="button" class="bph-btn" data-baptstd="${x.nr}" title="zurück zum Standard: ${esc(x.standard)}">↺ Standard</button>` : ''}</td><td class="bap-a"><div><button type="button" class="btn sm" data-bapsehen="${x.key}">Ansehen</button></div></td></tr>`
     : `<tr data-bapkey="${x.key}"><td class="bap-z" draggable="true" data-bapzieh="${x.key}">⋮⋮</td><td class="bap-c">${an(`data-bapan="${x.key}"`, true, 'Aus dem Antrag nehmen')}</td>
         <td class="bap-ein">${esc(/^[IV]+\//.test(x.nr || '') ? 'Anlage ' + x.nr + ' – ' : '')}${esc(x.titel)} ${bapTag(x)}</td><td class="bap-a"><div><button type="button" class="btn sm" data-bapsehen="${x.key}">Ansehen</button></div></td></tr>`;
   return `<div class="ba-k"><h3>${an('data-baan', A.an, 'Anschreiben beilegen')} Anschreiben an die Bauaufsicht</h3>
@@ -299,12 +299,16 @@ V.addEventListener('click', (e) => {
   if (b.dataset.bapers) return baPaket({ anschreiben: { ansprechpartner: b.dataset.bapers } }, `z. Hd. ${b.dataset.bapers}`);
   if (b.dataset.baansehen !== undefined) BPHead.ansehen([{ url: `api/antraege/${AID}/anschreiben.pdf?t=${Date.now()}`, typ: 'pdf', name: 'Anschreiben' }]);
 });
+function trennerTitel(nr, titel) {   // leer oder ↺ = Standardtitel (der Server setzt ihn), Rückgängig holt den vorigen
+  const alt = (D.paket.find((x) => x.key === 't' + nr) || {}).titel;
+  return baPaket({ trenner: { nr, titel }, _alt: { nr, titel: alt } }, titel ? `Trennblatt ${nr} umbenannt` : `Trennblatt ${nr}: Standardtitel`);
+}
+V.addEventListener('click', (e) => { const b = e.target.closest('[data-baptstd]'); if (b && D) trennerTitel(+b.dataset.baptstd, ''); });
 V.addEventListener('change', (e) => {
   const t = e.target; if (!D) return;
   if (t.dataset.baausf !== undefined) { const n = Math.max(1, Math.min(20, Math.round(+t.value || 0))); return t.value === '' || n === +D.anschreiben.ausfertigungen ? null : baPaket({ anschreiben: { ausfertigungen: n } }, `${n}-fache Ausfertigung`); }   // freie Zahl neben 1–5-fach (30.11.2026)
   if (t.dataset.baa) return baPaket({ anschreiben: { [t.dataset.baa]: t.value } }, 'Anschreiben geändert');
   if (t.dataset.babh) return baPaket({ anschreiben_bh: { [t.dataset.babh]: t.value } }, 'Anschreiben an die Bauherrschaft geändert');
   if (t.dataset.babeh !== undefined) return baPaket({ anschreiben: { behoerde_id: t.value ? +t.value : null } }, 'Behörde gewählt');
-  if (t.dataset.baptitel) { const nr = +t.dataset.baptitel, alt = (D.paket.find((x) => x.key === 't' + nr) || {}).titel;
-    return baPaket({ trenner: { nr, titel: t.value }, _alt: { nr, titel: alt } }, `Trennblatt ${nr} umbenannt`); }
+  if (t.dataset.baptitel) return trennerTitel(+t.dataset.baptitel, t.value);
 });

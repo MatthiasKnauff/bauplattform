@@ -1,5 +1,13 @@
 [
  {
+  "id": "bauantrag-trenner-standard",
+  "datum": "2026-12-01",
+  "app": "bauantrag",
+  "titel": "Trennblätter: eigener Titel mit ↺ Standard",
+  "text": "Unter „Prüfen & PDF“ → Reihenfolge lassen sich die Titel der Trennblätter direkt ändern. Ein eigener Titel steht gelb, „↺ Standard“ daneben holt den üblichen Titel zurück – beides mit Rückgängig.",
+  "ziel": "#view"
+ },
+ {
   "id": "bauantrag-nav-eine-liste",
   "datum": "2026-12-01",
   "app": "bauantrag",

@@ -1,5 +1,13 @@
 [
  {
+  "id": "bauantrag-nav-eine-liste",
+  "datum": "2026-12-01",
+  "app": "bauantrag",
+  "titel": "Bauantrag: links eine Liste",
+  "text": "Links stehen Vordrucke, eigene Unterlagen und Pläne jetzt ohne eigene Überschriften unter „Schritte“ – erkennbar an der Farbe ihres Zeichens. Das Antragspaket trägt keinen Aufdruck „ENTWURF“ mehr, und in ausgefüllten Vordrucken bleibt die Beschriftung unter den Feldern (z. B. „Ort, Datum“) lesbar.",
+  "ziel": "#navL"
+ },
+ {
   "id": "post-ruege-wieder",
   "datum": "2026-11-24",
   "app": "aufgaben",

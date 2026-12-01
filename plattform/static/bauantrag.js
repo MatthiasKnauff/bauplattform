@@ -68,10 +68,7 @@ function nav() {   // links genau die sieben Schritte des gewählten Antrags –
   bpNav(NAV, {
     kopf: { titel: P.name || 'Projekt', klein: `${projAntraege().length} Antr${projAntraege().length === 1 ? 'ag' : 'äge'}` },
     davor: '<div class="ba-am"></div>',
-    gruppen: [{ titel: 'Schritte', punkte },
-      { titel: 'Amtliche Vordrucke', punkte: amtl },
-      ...(eig.length ? [{ titel: 'Eigene Unterlagen', punkte: eig }] : []),
-      { titel: 'Pläne & Anlagen', punkte: bv }],
+    gruppen: [{ titel: 'Schritte', punkte: [...punkte, ...amtl, ...eig, ...bv] }],   // eine Liste – Vordrucke, Unterlagen, Pläne an der Farbe erkennbar (01.12.2026)
     aktiv: FORM ? '' : NAVAKT || 's:' + SCHRITT, attr: 'ba', lage: true,
     nachher: (el) => { const b = el.querySelector('.ba-am'); if (b) antragMenue(b); },
     wahl: (id) => navWahl(id),

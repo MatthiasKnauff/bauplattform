@@ -312,6 +312,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 01.12.2026: Bauantrag – links nur noch „Schritte“, Vordrucke/Unterlagen/Pläne darunter ohne eigene Rubriken.
 - 01.12.2026: Bauantrag – Antragspaket ohne Aufdruck „ENTWURF“ (gedruckt wird vor dem Einreichen); Textfelder der Vordrucke ohne weiße Fläche über der Beschriftung („Ort, Datum“).
 - 01.12.2026: Drucken nach Format – Fenster bleibt offen, gedruckte Formate mit grünem Häkchen (gemerkt bis zum nächsten PDF).
 - 30.11.2026: Bauantrag – Ausfertigungen 1–5-fach oder freie Zahl bis 20.

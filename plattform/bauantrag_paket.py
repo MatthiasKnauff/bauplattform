@@ -310,7 +310,7 @@ def _paket_bauen(c, a, mit=("anschreiben", "deckblatt", "stuecke"), nur=None, wd
         return vorn, ""
     R = BAN.packliste(G, d["abgabe"]) if (nur is None or "packliste" in nur) else []
     hinten = BAN.packliste_pdf(R, A["ausfertigungen"], kopf) if R else None   # Papier: was noch dazugelegt wird
-    data = BP.paket_pdf(teile, kopf, entwurf=a["status"] == "entwurf", deckblatt_an=(Dk["an"] or nur is not None) and "deckblatt" in mit, vorn=vorn, hinten=hinten)
+    data = BP.paket_pdf(teile, kopf, deckblatt_an=(Dk["an"] or nur is not None) and "deckblatt" in mit, vorn=vorn, hinten=hinten)
     return data, ""
 
 

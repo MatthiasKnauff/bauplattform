@@ -525,6 +525,16 @@ def ausfuellen(daten, W, eigene=None, sha=None):
             kreuze[n] = v if isinstance(v, str) and v.startswith("/") else ((typ[n]["an"] or "/Yes") if v else "/Off")
         else:
             werte[n] = str(v)
+    for page in w.pages:   # Textfelder ohne weißen Hintergrund: manche Vordrucke legen ihn über die Beschriftung („Ort, Datum“)
+        for a in page.get("/Annots") or []:
+            a = a.get_object()
+            ft = a.get("/FT") or (a["/Parent"].get_object().get("/FT") if a.get("/Parent") is not None else None)
+            if ft == "/Tx" and a.get("/MK") is not None and "/BG" in a["/MK"]:
+                del a["/MK"]["/BG"]
+    RF = rd.get_fields() or {}
+    for f in F:   # jedes Textfeld neu zeichnen (auch leere), sonst bleibt die alte Ansicht mit Hintergrund
+        if f["typ"] == "text" and f["name"] not in werte:
+            werte[f["name"]] = str(RF[f["name"]].get("/V") or "")
     for page in w.pages:
         try:
             w.update_page_form_field_values(page, {**werte, **kreuze}, auto_regenerate=False)

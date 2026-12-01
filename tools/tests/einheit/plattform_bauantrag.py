@@ -114,6 +114,26 @@ def test_portal_umgebaut_nichts_entfallen():
             c.execute("DELETE FROM bp_store WHERE key LIKE ?", (f"bauantrag:%:{land}",))
 
 
+def test_textfeld_ohne_weissen_hintergrund():
+    """Manche Vordrucke legen das Feld „Ort, Datum“ mit weißem Hintergrund über die Beschriftung – ausgefüllt und leer bleibt sie lesbar."""
+    import io
+    from pypdf import PdfReader
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.pdfgen import canvas
+    buf = io.BytesIO(); cv = canvas.Canvas(buf, pagesize=A4); f = cv.acroForm
+    cv.drawString(52, 312, "Ort, Datum")
+    f.textfield(name="ort_datum_entwurf", tooltip="Ort, Datum Entwurfsverfasser", x=50, y=300, width=200, height=15, fillColor=colors.white)
+    f.textfield(name="ort_datum_bauherr", tooltip="Ort, Datum Bauherrschaft", x=300, y=300, width=200, height=15, fillColor=colors.white)
+    cv.showPage(); cv.save()
+    data, _, _ = BF.ausfuellen(buf.getvalue(), {"ev_ort": "Essen"})
+    for a in PdfReader(io.BytesIO(data)).pages[0]["/Annots"]:
+        a = a.get_object()
+        pruefe("/BG" not in (a.get("/MK") or {}), f"{a['/T']}: kein Hintergrund im Feld")
+        ap = a["/AP"]["/N"].get_object().get_data()
+        pruefe(b"1 1 1 rg" not in ap and b" re\nf" not in ap, f"{a['/T']}: Ansicht ohne weiße Fläche")
+
+
 def test_anlage_aus_dateiname():
     """Selbst hochgeladene Vordrucke: Anlage aus Titel oder Dateiname (AKNW, recht.nrw.de) erkennen."""
     for t, soll in (("mb2026-220-anlage1.2", "I/2"), ("mb2026-220-anlage1.10.pdf", "I/10"), ("anlage_i_4_werbeanlage.pdf", "I/4"),

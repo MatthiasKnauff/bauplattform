@@ -377,7 +377,7 @@ def stueck_pdf(c, key, W, eigene=None):
     return data, titel, {"felder": n, "gefuellt": gef, "platziert": len(P)}
 
 
-def paket_pdf(teile, kopf, entwurf=False, deckblatt_an=True, weitere=(), vorn=None, hinten=None):
+def paket_pdf(teile, kopf, deckblatt_an=True, weitere=(), vorn=None, hinten=None):
     """Antragspaket: vorn (z. B. Anschreiben, PDF-Bytes), Deckblatt mit Inhaltsverzeichnis (Abschnitte = Trennblätter, Seitenzahlen,
     weitere Inhalte als Häkchenliste), dann die Stücke, zuletzt „hinten“ (z. B. Packliste).
     teile: [(art, titel, pdf)] mit art „trenner“ (pdf wird erzeugt), „stueck“ oder „nennen“ (liegt nicht im PDF; statt pdf der Stand, z. B. „liegt gefaltet bei“)."""
@@ -442,8 +442,6 @@ def paket_pdf(teile, kopf, entwurf=False, deckblatt_an=True, weitere=(), vorn=No
                 if y < 22 * mm:
                     break
                 cv.drawString(31 * mm, y, x["text"][:88]); y -= 5.6 * mm
-        if entwurf:
-            cv.setFont("Helvetica-Bold", 9); cv.setFillColorRGB(0.75, 0.2, 0.15); cv.drawString(25 * mm, 15 * mm, "ENTWURF")
         cv.showPage(); cv.save()
         w.append(PdfReader(io.BytesIO(buf.getvalue())), outline_item="Inhaltsverzeichnis")
     for art, t, rd, nr in R:

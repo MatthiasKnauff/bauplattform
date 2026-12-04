@@ -179,7 +179,7 @@ def routen(bp, user, _stempel_felder):
             return jsonify(adresse=f"{basis}/api/bp/pdfeditor/{pdfeditor.token(c, u, sid)}")
 
     def _abgelaufen():
-        return jsonify(fehler="Der Link ist abgelaufen – den Plan im Bauportal neu im PDF-Editor öffnen."), 404
+        return jsonify(fehler="Der Link ist abgelaufen – im Bauportal noch einmal „Im Bauportal PDF-Editor öffnen“ wählen."), 404
 
     @bp.get("/api/bp/pdfeditor/<tok>")
     def pdfeditor_plan(tok):

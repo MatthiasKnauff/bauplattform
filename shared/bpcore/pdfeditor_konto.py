@@ -162,7 +162,7 @@ def runde(c, sid, ich):
 
 
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PDF-Editor verbinden</title><style>body{{font:15px system-ui,sans-serif;background:#f4f6f9;color:#1b1f24;display:grid;place-items:center;min-height:100vh;margin:0}}
+<title>Bauportal PDF-Editor verbinden</title><style>body{{font:15px system-ui,sans-serif;background:#f4f6f9;color:#1b1f24;display:grid;place-items:center;min-height:100vh;margin:0}}
 .k{{background:#fff;border-radius:10px;box-shadow:0 2px 12px #0002;padding:28px 32px;max-width:420px}}h1{{font-size:19px;margin:0 0 12px}}
 .z{{font:600 30px ui-monospace,monospace;letter-spacing:4px;margin:14px 0;text-align:center}}button{{font:inherit;padding:8px 18px;border-radius:6px;border:1px solid #c5ccd6;background:#fff;cursor:pointer}}
 button.h{{background:#2b6fd6;color:#fff;border-color:#2b6fd6}}.f{{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}}.m{{color:#5b6573}}</style></head>
@@ -174,7 +174,7 @@ def routen(bp):
 
     @bp.post("/pdfeditor/verbinden")
     def pe_verbinden():
-        name = str((request.get_json(silent=True) or {}).get("name") or "PDF-Editor").strip()[:80] or "PDF-Editor"
+        name = str((request.get_json(silent=True) or {}).get("name") or "Bauportal PDF-Editor").strip()[:80] or "Bauportal PDF-Editor"
         code = secrets.token_urlsafe(18)
         v = {"bis": _jetzt() + VORGANG, "pruefzahl": f"{secrets.randbelow(10**6):06d}", "name": name, "ip": request.headers.get("X-Real-IP") or request.remote_addr or ""}
         with db.tx() as c:
@@ -190,7 +190,7 @@ def routen(bp):
             if not u:
                 return redirect("/login?next=" + urllib.parse.quote(f"{_basis()}/pdfeditor/bestaetigen/{code}", safe=""))   # safe_next nimmt nur ganze Adressen
             if not v:
-                inhalt = "<h1>PDF-Editor verbinden</h1><p>Dieser Vorgang gilt nicht mehr – im PDF-Editor bitte neu auf „Mit dem Bauportal verbinden“ klicken.</p>"
+                inhalt = "<h1>Bauportal PDF-Editor verbinden</h1><p>Dieser Vorgang gilt nicht mehr – im Bauportal PDF-Editor bitte neu auf „Mit dem Bauportal verbinden“ klicken.</p>"
                 return Response(SEITE.format(inhalt=inhalt, skript=""), mimetype="text/html")
             if request.method == "POST":
                 if v.get("token"):
@@ -199,13 +199,13 @@ def routen(bp):
                 _speichern(c, code, {**v, "token": tok, "wer": skizze.name_von(u)})
                 return jsonify(ok=True)
         zahl = v["pruefzahl"][:3] + " " + v["pruefzahl"][3:]
-        inhalt = (f"<h1>PDF-Editor verbinden</h1><p>„{html.escape(v['name'])}“ möchte als <b>{html.escape(skizze.name_von(u))}</b> auf deine Projekte und Pläne zugreifen.</p>"
-                  f"<p class='m'>Im PDF-Editor muss dieselbe Prüfzahl stehen:</p><div class='z'>{zahl}</div>"
+        inhalt = (f"<h1>Bauportal PDF-Editor verbinden</h1><p>„{html.escape(v['name'])}“ möchte als <b>{html.escape(skizze.name_von(u))}</b> auf deine Projekte und Pläne zugreifen.</p>"
+                  f"<p class='m'>Im Bauportal PDF-Editor muss dieselbe Prüfzahl stehen:</p><div class='z'>{zahl}</div>"
                   "<div class='f'><button id='nein'>Abbrechen</button><button class='h' id='ja'>Verbinden</button></div>"
                   "<p class='m' id='msg'></p>")
-        skript = ("document.getElementById('nein').onclick=()=>{document.querySelector('.k').innerHTML='<h1>Abgebrochen</h1><p>Der PDF-Editor wurde nicht verbunden. Dieses Fenster kann zu.</p>'};"
+        skript = ("document.getElementById('nein').onclick=()=>{document.querySelector('.k').innerHTML='<h1>Abgebrochen</h1><p>Der Bauportal PDF-Editor wurde nicht verbunden. Dieses Fenster kann zu.</p>'};"
                   "document.getElementById('ja').onclick=async()=>{const r=await fetch(location.pathname,{method:'POST'});"
-                  "document.querySelector('.k').innerHTML=r.ok?'<h1>Verbunden</h1><p>Der PDF-Editor ist jetzt mit dem Bauportal verbunden. Dieses Fenster kann zu.</p>':'<h1>Fehler</h1><p>Das hat nicht geklappt – bitte im PDF-Editor neu verbinden.</p>'};")
+                  "document.querySelector('.k').innerHTML=r.ok?'<h1>Verbunden</h1><p>Der Bauportal PDF-Editor ist jetzt mit dem Bauportal verbunden. Dieses Fenster kann zu.</p>':'<h1>Fehler</h1><p>Das hat nicht geklappt – bitte im Bauportal PDF-Editor neu verbinden.</p>'};")
         return Response(SEITE.format(inhalt=inhalt, skript=skript), mimetype="text/html", headers={"Cache-Control": "no-store"})
 
     @bp.get("/pdfeditor/verbinden/<code>")
@@ -304,7 +304,7 @@ def routen(bp):
                 return jsonify(adresse=_adresse(c, u, sid))
         pid = _pid(u, b.get("projekt"))
         if not pfad.lower().endswith(".pdf"):
-            raise ValueError("Nur PDF-Dateien lassen sich im PDF-Editor öffnen")
+            raise ValueError("Nur PDF-Dateien lassen sich im Bauportal PDF-Editor öffnen")
         pdf = _bt(tok, "/api/dateien/datei?" + urllib.parse.urlencode({"project_id": pid, "pfad": pfad}), roh=True)
         with db.tx() as c:
             return jsonify(adresse=_adresse(c, u, _skizze_fuer(c, u, pfad.rsplit("/", 1)[-1], pdf)))
@@ -329,7 +329,7 @@ def routen(bp):
         with db.tx() as c:
             e = pdfeditor.pruefen(c, tok)
             if not e:
-                return jsonify(fehler="Der Link ist abgelaufen – den Plan im Bauportal neu im PDF-Editor öffnen."), 404
+                return jsonify(fehler="Der Link ist abgelaufen – im Bauportal noch einmal „Im Bauportal PDF-Editor öffnen“ wählen."), 404
             sid, u, _ = e
             neu = None
             if request.method == "POST":

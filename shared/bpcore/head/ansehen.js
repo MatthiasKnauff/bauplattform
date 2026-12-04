@@ -220,7 +220,7 @@
         mk ? '<button type="button" data-sk="voll">⤢ Leisten ausblenden (mehr Platz)</button>' : '', mk && !H.GAST ? '<hr>' : '',
         H.GAST || !(ENG() || mk) ? '' : `<button type="button" data-gv="dr">🖨 Drucken${mk || SK.dauer ? ' mit Markierungen' : ''}</button><button type="button" data-gv="dl">⤴ Teilen / speichern</button>`,   // am Rechner stehen Senden, Ablegen, Drucken, Speichern oben
         x.typ === 'pdf' && TOUCH && ENG() ? '<button type="button" data-gv="fs">▢ Ganze Seite</button><button type="button" data-gv="fb">↔ Auf Breite</button>' : '',
-        !H.GAST && x.typ === 'pdf' && ENG() ? '<button type="button" data-sk="editor">✎ Im PDF-Editor öffnen</button>' : '',   // Windows-App, Skizzen gehen hin und her (bpcore/pdfeditor.py)
+        !H.GAST && x.typ === 'pdf' && ENG() ? '<button type="button" data-sk="editor">✎ Im Bauportal PDF-Editor öffnen</button>' : '',   // Windows-App, Skizzen gehen hin und her (bpcore/pdfeditor.py)
         !mk && !H.GAST && x.url && H.bauherrAn && H.bauherrAn() && (x.pid || H.projektId()) ? '<button type="button" data-gv="bh">🏠 Für Bauherr:in freigeben …</button>' : ''].join('');   // Fotos, Rechnungen, Mängel … ins Bauherrenportal (bp/freigeben.js)
     }
     function skZeichnen(seite) {
@@ -291,7 +291,7 @@
         await skAbgleich(); skLauf(); skModus();
       } catch (e) { alert(e.message); } finally { b.disabled = false; }
     }
-    async function skEditor() {   // Plan im PDF-Editor öffnen: dieselbe Skizze wie beim Markieren, Schlüssel nur für sie und mich (bpcore/pdfeditor.py)
+    async function skEditor() {   // Plan im Bauportal PDF-Editor öffnen: dieselbe Skizze wie beim Markieren, Schlüssel nur für sie und mich (bpcore/pdfeditor.py)
       if (!roh) return;
       try {
         let sid = SK.id || SK.dauer;
@@ -301,7 +301,7 @@
         }
         const r = await SKJ(`api/bp/skizze/${sid}/pdfeditor`, 'POST', { basis: location.origin });
         location.href = 'pdfeditor://open?u=' + encodeURIComponent(r.adresse);
-        if (window.toast) toast('Der Plan öffnet sich im PDF-Editor. Fehlt die App, bitte zuerst den PDF-Editor installieren.');
+        if (window.toast) toast('Der Plan öffnet sich im Bauportal PDF-Editor. Fehlt die App, bitte zuerst den Bauportal PDF-Editor installieren.');
       } catch (e) { alert(e.message); }
     }
     async function skBeitreten(id) {

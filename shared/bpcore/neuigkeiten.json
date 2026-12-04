@@ -1,5 +1,13 @@
 [
  {
+  "id": "pdfeditor-partnerlink",
+  "datum": "2026-12-04",
+  "app": "alle",
+  "titel": "PDF-Editor: Link für Partner:innen",
+  "text": "In der Randleiste „Zusammenarbeit“ des PDF-Editors wählst du Kolleg:innen direkt an und lädst sie ein. Darunter erzeugt „Link für Partner:innen“ einen freien Link ohne Anmeldung (1, 7 oder 30 Tage) – er steht gekürzt unter dem Knopf, ein Klick kopiert ihn, „zurückziehen“ sperrt ihn wieder.",
+  "ziel": ""
+ },
+ {
   "id": "pdfeditor-oeffnen",
   "datum": "2026-12-04",
   "app": "alle",

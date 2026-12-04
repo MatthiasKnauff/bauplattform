@@ -335,7 +335,7 @@ def routen(bp):
             if request.method == "POST":
                 tage = (request.get_json(silent=True) or {}).get("tage")
                 token, ab = skizze.gast_link(c, sid, u, tage if isinstance(tage, int) else 7)
-                neu = {"link": f"{_basis()}/gast/{token}", "bis": ab}
+                neu = {"id": skizze._gh(token)[:12], "link": f"{_basis()}/gast/{token}", "bis": ab}
             elif request.method == "DELETE":
                 skizze.gast_widerrufen(c, sid, str((request.get_json(silent=True) or {}).get("id") or "")[:12] or None)
             out = {"leute": runde(c, sid, u), "link": f"{_basis()}/#skizze={sid}", "freie": skizze.gast_links(c, sid), **({"neu": neu} if neu else {})}

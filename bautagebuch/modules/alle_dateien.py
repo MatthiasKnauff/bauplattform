@@ -18,7 +18,7 @@ from modules.plaene import _ziel, _ziel_conf
 bp = Blueprint("alle_dateien", __name__)
 MAX_FILES, MAX_SEC = 50000, 240
 WARTE = 40   # Sekunden in der Anfrage – darunter bleibt die Zeitgrenze des Bautagebuchs (apps.py: 60 s)
-LAUF = {}    # pid → Faden, der gerade einliest
+LAUF_KEY = "allescan:lauf:"   # + pid: wann ein Einlesen begonnen hat – in der Datenbank, weil das Bautagebuch in mehreren Prozessen läuft
 SKIP = ("$recycle", "#recycle", "@eadir", ".snapshot", "papierkorb", "_fassungen")   # _Fassungen: frühere Stände aus Bauportal Office (modules/office.py)
 
 
@@ -56,6 +56,23 @@ def speichern(pid, res):
     return z
 
 
+def _beginnen(pid):
+    """Einlesen eines Ordners anmelden; False, wenn es schon läuft. Bis 04.12.2026 stand das nur im Speicher des Prozesses:
+    die Seite fragt alle 5 s nach, landete dabei im anderen Prozess und startete dort ein zweites Einlesen desselben großen Ordners."""
+    jetzt = datetime.now()
+    alt = (jetzt.timestamp() - MAX_SEC - 60)
+    with db.tx() as c:
+        c.execute("DELETE FROM bp_store WHERE key=? AND updated < ?", (LAUF_KEY + str(pid), datetime.fromtimestamp(alt).isoformat(timespec="seconds")))
+        r = c.execute("INSERT INTO bp_store(key, data, updated, updated_by) VALUES(?,?,?,?) ON CONFLICT (key) DO NOTHING RETURNING key",
+                      (LAUF_KEY + str(pid), "{}", jetzt.isoformat(timespec="seconds"), "alle_dateien")).fetchone()
+    return r is not None
+
+
+def _fertig(pid):
+    with db.tx() as c:
+        c.execute("DELETE FROM bp_store WHERE key=?", (LAUF_KEY + str(pid),))
+
+
 @bp.get("/api/dateien/alle")
 def alle():
     pid = request.args.get("project_id", type=int)
@@ -66,7 +83,7 @@ def alle():
     t, base, err = _ziel(pid)
     if err:
         return jsonify(error=err), 400
-    if pid in LAUF:   # liest schon (sehr viele Dateien) – die Seite fragt gleich wieder
+    if not _beginnen(pid):   # liest schon (sehr viele Dateien, vielleicht ein anderer Prozess) – die Seite fragt gleich wieder
         return jsonify(laeuft=True)
     try:
         if pid < 0 and not t.exists("/".join(base)) and not remote.NUR_LESEN:   # Mein Ordner: neu gewählter Name → Ordner anlegen
@@ -84,9 +101,8 @@ def alle():
         except Exception as e:   # noqa: BLE001 – Fehler kommt als Meldung zurück, nicht als 500
             E["fehler"] = sync._msg(e)
         finally:
-            LAUF.pop(pid, None)
+            _fertig(pid)
     th = threading.Thread(target=lauf, daemon=True, name=f"alle-{pid}")
-    LAUF[pid] = th
     th.start()
     th.join(WARTE)
     if th.is_alive():
@@ -222,8 +238,11 @@ def runde():
 def nachts_einlesen(nur_fehlende=False):
     """Einmal am Tag (nachts): Projektordner aller laufenden Projekte ganz einlesen, damit „Alle Dateien“ sofort da ist.
     nur_fehlende: nur Projekte, die noch nie eingelesen wurden (nach dem Start, wenn ruhig). Fehlversuche älter als 7 Tage neu versuchen."""
+    from bpcore import meinordner as MO
     with db.tx() as c:
         ids = [r["id"] for r in c.execute("SELECT id FROM projects WHERE archived=0 ORDER BY id").fetchall()]
+        # Mein Ordner jeder aktiven Person mit eigenem Ordner (Projekt-Nummer −Benutzer-ID) – bis 04.12.2026 nie vorab eingelesen
+        ids += [-r["id"] for r in c.execute("SELECT id FROM users WHERE active=1 ORDER BY id").fetchall() if MO.ordner(c, r["id"])]
         if nur_fehlende:
             ids = [i for i in ids if not V.scan_laden(c, i)]
         else:
@@ -231,13 +250,17 @@ def nachts_einlesen(nur_fehlende=False):
     for pid in ids:
         try:
             t, base = _ziel_conf(pid)
-            if t:
-                if not nur_fehlende and not remote.NUR_LESEN:
+            if not t or not _beginnen(pid):
+                continue
+            try:
+                if not nur_fehlende and not remote.NUR_LESEN and pid > 0:
                     from modules.dateiops import aufraeumen
                     aufraeumen(t, base)   # Papierkorb: älter als 30 Tage endgültig löschen
                 res = scan(t, base)
                 if not res.get("error"):
                     speichern(pid, res)
+            finally:
+                _fertig(pid)
         except Exception as e:   # noqa: BLE001 – nächstes Projekt
             fehler.still("dienste", "Alle Dateien einlesen", e)
 

@@ -312,6 +312,8 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 04.12.2026: „Alle Dateien“ – Mein Ordner wird jetzt nachts mit eingelesen (vorher nur Projekte); ein laufendes Einlesen steht in der Datenbank, so startet die Nachfrage aus dem zweiten Prozess kein zweites Einlesen desselben großen Ordners.
+- 04.12.2026: Aus dem PDF-Editor zum Skizzieren einladen (Kolleg:innen wählen, Einladung wie in der PDF-Ansicht).
 - 04.12.2026: PDF-Editor (Windows-App) am alten Bauportal – ⋯ → „Im PDF-Editor öffnen“ in der PDF-Ansicht, Skizzen gehen hin und her (vorläufig, bis Dateien & Pläne im Neuaufbau läuft).
 - 01.12.2026: Antragspaket und Drucken nach Format – Querformat hochkant gedreht (Adobe mit fester Ausrichtung „Hochformat“ verkleinerte die A3-Pläne).
 - 01.12.2026: Bauantrag – Titel der Trennblätter: eigener Wert gelb, „↺ Standard“ zurück.

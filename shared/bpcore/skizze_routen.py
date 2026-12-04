@@ -188,7 +188,31 @@ def routen(bp, user, _stempel_felder):
                 return _abgelaufen()
             sid, u, r = e
         a = f"/api/bp/pdfeditor/{tok}"
-        return jsonify(name=r["name"], wer=skizze.name_von(u), pdf=a + "/datei", striche=a + "/striche", bild=a + "/bild"), 200, {"Cache-Control": "no-store"}
+        return jsonify(name=r["name"], wer=skizze.name_von(u), pdf=a + "/datei", striche=a + "/striche", bild=a + "/bild",
+                       kollegen=a + "/kollegen", einladen=a + "/einladen"), 200, {"Cache-Control": "no-store"}
+
+    @bp.get("/api/bp/pdfeditor/<tok>/kollegen")
+    def pdfeditor_kollegen(tok):
+        """Wen man aus dem Editor einladen kann – dieselbe Liste wie beim Einladen in der PDF-Ansicht."""
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            L = [{"id": str(r["id"]), "name": skizze.name_von(r)} for r in c.execute("SELECT * FROM users WHERE active=1 AND id<>? AND lower(name)<>'admin' ORDER BY name", (e[1]["id"],))]
+        return jsonify(kollegen=L), 200, {"Cache-Control": "no-store"}
+
+    @bp.post("/api/bp/pdfeditor/<tok>/einladen")
+    def pdfeditor_einladen(tok):
+        """{an: [ids]}: Einladung wie aus der PDF-Ansicht (Hinweis in jeder App)."""
+        an = [int(x) for x in (request.get_json(silent=True) or {}).get("an") or [] if str(x).isdigit()][:20]
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            if not an:
+                return jsonify(fehler="Bitte jemanden auswählen"), 400
+            skizze.einladen(c, e[0], e[1], an)
+        return jsonify(eingeladen=len(an))
 
     @bp.get("/api/bp/pdfeditor/<tok>/datei")
     def pdfeditor_datei(tok):

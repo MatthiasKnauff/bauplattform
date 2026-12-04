@@ -239,7 +239,7 @@ export async function ganttHeftPruefen(browser, repo) {
       await p.evaluate(() => { GVGL.soll = window.__soll; });
       // 23.11.2026: neue Leistung mit der Maus gezogen, ungefähr am Ende einer Leistung begonnen → Ende → Anfang verknüpft
       const pz = await p.evaluate(() => { P.tasks = [fillTask({ uid: 1, name: 'Rohbau', dur: 5, lvl: 0, preds: [] })]; P.start = snapWork(todayN()); CAL = schedule(); render();
-        chartPane.scrollTop = 0; const r = chartBody.getBoundingClientRect(), x0 = X(fromW(toW(CAL.fd[0]) + 1)) + 3, x1 = X(fromW(toW(CAL.fd[0]) + 4)) - 3;
+        chartPane.scrollTop = 0; scrollToDay(CAL.sd[0]); const r = chartBody.getBoundingClientRect(), x0 = X(fromW(toW(CAL.fd[0]) + 1)) + 3, x1 = X(fromW(toW(CAL.fd[0]) + 4)) - 3;
         return { a: r.left + x0, b: r.left + x1, y: r.top + RH * 2 + 10, vis: chartPane.getBoundingClientRect().bottom }; });
       await p.mouse.move(pz.a, pz.y); await p.mouse.down(); await p.mouse.move((pz.a + pz.b) / 2, pz.y, { steps: 3 }); await p.mouse.move(pz.b, pz.y, { steps: 3 });
       const tip = await p.evaluate(() => (document.querySelector('#tip, .tip') || {}).textContent || '');

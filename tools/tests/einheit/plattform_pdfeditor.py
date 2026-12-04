@@ -1,5 +1,6 @@
 """PDF-Editor am alten Bauportal (bpcore/pdfeditor.py, 04.12.2026): Schlüssel nur echt, gültig, für aktive Personen mit Zugang;
 Striche hin und zurück gleich (Querformat, Drehung); Wolke/Kreis bleiben für den Editor erhalten."""
+import base64
 import json
 import time
 
@@ -60,9 +61,15 @@ def test_striche_hin_und_zurueck():
     gleich((e["id"], e["eigen"], e["werte"]["form"], e["werte"]["anker"]), ("7", True, "wolke", "ziel:seite:1"), "zurück zum Editor")
     gleich(e["werte"]["punkte"], [[100.0, 200.0], [500.0, 650.0]], "Punkte unverändert")
     pruefe(pdfeditor.fuer_editor(z, M, 2)["eigen"] is False, "fremder Strich")
+    # Foto, Stempel, Unterschrift (04.12.2026): als Bild hin, zurück mit der Kennung fürs PNG
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"x" * 200).decode()
+    d = skizze._sauber(pdfeditor.aus_editor({"anker": "ziel:seite:1", "form": "bild", "punkte": [[100, 100], [300, 200]], "png": png}, M))
+    gleich((d["art"], d["png"], len(d["pts"])), ("bild", png, 2), "Bild aus dem Editor")
+    e = pdfeditor.fuer_editor(R(id=9, uid=1, name="M", data=json.dumps(d), created="2026-12-04T09:00:00"), M, 1)
+    gleich((e["werte"]["form"], e["werte"]["bild"]), ("bild", "9"), "Bild zurück: Kennung für /bild/9")
     for falsch in ({"anker": "x"}, {"anker": "ziel:seite:1", "form": "bild"}, {"anker": "ziel:seite:1", "form": "kreis", "punkte": [["a", 1]]}):
         try:
-            pdfeditor.aus_editor(falsch, M)
+            skizze._sauber(pdfeditor.aus_editor(falsch, M))   # Bild ohne PNG: lehnt die Skizze ab
             pruefe(False, f"angenommen: {falsch}")
         except ValueError:
             pass

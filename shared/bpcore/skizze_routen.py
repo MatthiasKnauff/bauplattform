@@ -226,7 +226,7 @@ def routen(bp, user, _stempel_felder):
 
     @bp.route("/api/bp/pdfeditor/<tok>/striche", methods=["GET", "POST"])
     def pdfeditor_striche(tok):
-        if (request.content_length or 0) > 400_000:
+        if (request.content_length or 0) > 900_000:   # Bilder (Foto, Stempel, Unterschrift) bis skizze.MAX_BILD
             return jsonify(fehler="Zu groß"), 413
         with db.tx() as c:
             e = pdfeditor.pruefen(c, tok)

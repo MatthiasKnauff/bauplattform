@@ -83,6 +83,8 @@ def fuer_editor(d, M, ich):
          "punkte": [[round(x * 1000, 1), round(y * 1000 * vh / vw, 1)] for x, y in s["pts"]], "zeit": d["created"]}
     if s.get("text") and s["art"] == "text":
         w["text"] = s["text"]
+    if s["art"] == "bild":   # Foto, Stempel, Unterschrift: das PNG holt der Editor über /bild/<Strich>
+        w["bild"] = str(d["id"])
     return {"id": str(d["id"]), "eigen": d["uid"] == ich, "von": d["name"], "werte": w}
 
 
@@ -93,7 +95,7 @@ def aus_editor(b, M):
     if not m:
         raise ValueError("Seite fehlt")
     form = str(b.get("form") or "")
-    if form not in FORMEN and form not in NUR_EDITOR or form == "bild":
+    if form not in FORMEN and form not in NUR_EDITOR:
         raise ValueError("Diese Form kennt das Bauportal nicht")
     seite = int(m.group(1))
     vw, vh = _seite(M, seite)
@@ -104,6 +106,8 @@ def aus_editor(b, M):
     d = {"seite": seite, "art": NUR_EDITOR.get(form, form), "farbe": b.get("farbe"), "breite": BREITE, "pts": pts, "text": str(b.get("text") or "")}
     if form in NUR_EDITOR:
         d["form"] = form
+    if form == "bild":   # Foto, Stempel, Unterschrift aus dem Editor (04.12.2026): PNG als Base64, Kasten = zwei Punkte (skizze._sauber prüft)
+        d["png"] = str(b.get("png") or "")
     return d
 
 

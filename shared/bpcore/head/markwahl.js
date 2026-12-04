@@ -4,6 +4,7 @@
    bpMarkWahl.bild(g, d, W, H, neu)          Unterschrift auf die Zeichenfläche (Bild, Drehung, Felder des Prüfstempels, Name und Datum)
    bpMarkWahl.einrichten(ctx) → { weg() }    ctx = { el, S, SK, SKJ, ich, zeichnen(seite), abgleich() }
      ✋ (Werkzeug „zeigen“): Klick auf eine Markierung wählt sie aus – Rahmen, ✕ und Entf löschen; eine Unterschrift lässt sich ziehen und an der Ecke größer ziehen.
+       Mehrere (04.12.2026, wie im PDF-Editor): Rahmen auf freier Fläche aufziehen oder Strg+Klick – ✕ / Entf löscht alle gewählten in einem Schritt.
      🧽 (Werkzeug „radier“): über Markierungen wischen löscht sie ganz (M1) – Unterschriften nicht (N1).
    Löschen lässt sich mit Rückgängig zurücknehmen (rueckgaengig aus undo.js). Eigene Markierungen löscht jede:r, alle nur, wer das Markieren
    gestartet hat; Unterschriften nur, wer unterschrieben hat – das prüft der Kern noch einmal. */
@@ -14,7 +15,8 @@
 .bpm-sel.b{pointer-events:auto;cursor:move;touch-action:none;background:rgba(212,53,127,.05)}
 .bpm-sel i{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--y,#d4357f);cursor:nwse-resize;touch-action:none;pointer-events:auto}
 .bpm-x{position:absolute;z-index:8;width:24px;height:24px;border-radius:50%;border:0;background:var(--y,#d4357f);color:var(--on,#fff);font:700 13px/24px system-ui,sans-serif;cursor:pointer;padding:0;transform:translate(-50%,-50%)}
-.bph-gvs.bpm-radier,.bph-gvs.bpm-radier .bph-pg{cursor:cell;touch-action:none}`;
+.bph-gvs.bpm-radier,.bph-gvs.bpm-radier .bph-pg{cursor:cell;touch-action:none}
+.bpm-auf{position:absolute;z-index:7;border:1px dashed var(--y,#d4357f);background:rgba(212,53,127,.08);pointer-events:none}`;
   document.head.appendChild(css);
 
   const BILD = new Map();   // Base64 → Image (einmal dekodieren)
@@ -62,7 +64,7 @@
 
   function einrichten(X) {
     const { el, S, SK } = X;
-    let sel = null, zieh = null;   // sel: ausgewählte Markierung (Objekt aus SK.striche)
+    let sel = null, zieh = null, mehr = [], auf = null, gezogen = false;   // sel: ausgewählte Markierung (Objekt aus SK.striche); mehr: mehrere gewählte
     const darf = (d) => !!d.id && (d.uid === X.ich() || (d.art !== 'bild' && SK.owner === X.ich()));
     const seiteVon = (d) => S.querySelector(`.bph-pg[data-seite="${d.seite}"]`);
     const punkt = (e) => {   // Seite unter dem Zeiger – nach der Lage, nicht nach e.target (beim Wischen hält S den Zeiger fest)
@@ -71,9 +73,19 @@
       return { wr, seite: +wr.dataset.seite, p: [e.clientX - r.left, e.clientY - r.top], W: r.width, Hh: r.height }; };
     const roh = (d) => { const { id, uid, name, tmp, ...o } = d; return o; };   // zum Wiederherstellen ohne Kennung
     function weg() { S.querySelectorAll('.bpm-sel,.bpm-x').forEach((x) => x.remove()); }
+    function zeigMehr() {   // mehrere gewählt: je ein Rahmen, ein ✕ am letzten für alle
+      mehr = mehr.filter((d) => SK.striche.includes(d));
+      let letzt = null;
+      for (const d of mehr) { const wr = seiteVon(d); if (!wr) continue; const [x, y, w, h] = rahmen(d, wr.clientWidth, wr.clientHeight);
+        const r = document.createElement('div'); r.className = 'bpm-sel'; Object.assign(r.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); wr.appendChild(r); letzt = { wr, x: x + w, y }; }
+      const L = mehr.filter(darf);
+      if (letzt && L.length) { const k = document.createElement('button'); k.type = 'button'; k.className = 'bpm-x'; k.textContent = '✕'; k.title = `${L.length} Markierungen löschen (Entf)`;
+        Object.assign(k.style, { left: letzt.x + 'px', top: letzt.y + 'px' }); k.addEventListener('click', (e) => { e.stopPropagation(); const M = mehr; mehr = []; loeschen(M); }); letzt.wr.appendChild(k); }
+    }
     function zeig() {
       if (zieh) return;   // beim Ziehen bleibt der Rahmen (sonst geht der Zeiger verloren)
-      weg(); if (!sel || !SK.striche.includes(sel)) { sel = null; return; }
+      weg(); if (mehr.length) { zeigMehr(); return; }
+      if (!sel || !SK.striche.includes(sel)) { sel = null; return; }
       const wr = seiteVon(sel); if (!wr) return;
       const W = wr.clientWidth, Hh = wr.clientHeight, [x, y, w, h] = rahmen(sel, W, Hh), b = sel.art === 'bild' && darf(sel);
       const r = document.createElement('div'); r.className = 'bpm-sel' + (b ? ' b' : ''); Object.assign(r.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
@@ -85,7 +97,7 @@
     async function loeschen(L, text) {
       L = L.filter(darf); if (!L.length) return;
       for (const d of L) { SK.striche = SK.striche.filter((x) => x !== d); X.zeichnen(d.seite); }
-      sel = null; weg();
+      sel = null; mehr = []; weg();
       const n = (await Promise.all(L.map((d) => X.SKJ(`api/bp/skizze/${SK.id}/loeschen`, 'POST', { was: d.id }).then((r) => r.n || 0).catch(() => 0)))).reduce((a, b) => a + b, 0);
       if (n < L.length && window.bpHinweis) bpHinweis('Nicht alles ließ sich löschen – Unterschriften löscht nur, wer unterschrieben hat; fremde Markierungen nur, wer das Markieren gestartet hat.');
       await X.abgleich();
@@ -109,14 +121,40 @@
       r.addEventListener('pointerup', los); r.addEventListener('pointercancel', los);
     }
     /* ✋ auswählen */
+    const getroffen = (q) => [...SK.striche.filter((d) => d.seite === q.seite && d.id)].reverse().find((d) => treffer(d, q.p, q.W, q.Hh)) || null;   // oben liegende zuerst
     S.addEventListener('click', (e) => {
       if (!SK.id || SK.werkzeug !== 'zeigen' || e.target.closest('.bpm-x,.bpm-sel,.bpu-sig,.bph-sktxt')) return;
-      const q = punkt(e); if (!q) { sel = null; weg(); return; }
-      const L = SK.striche.filter((d) => d.seite === q.seite && d.id);
-      sel = [...L].reverse().find((d) => treffer(d, q.p, q.W, q.Hh)) || null;   // oben liegende zuerst
-      zeig(); if (sel) e.stopPropagation();
+      if (gezogen) { gezogen = false; e.stopPropagation(); return; }   // Ende eines Aufziehrahmens – kein Klick
+      const q = punkt(e); if (!q) { sel = null; mehr = []; weg(); return; }
+      const d = getroffen(q);
+      if ((e.ctrlKey || e.metaKey) && d) {   // Strg+Klick: dazu bzw. wieder heraus
+        const M = mehr.length ? mehr : sel ? [sel] : []; mehr = M.includes(d) ? M.filter((x) => x !== d) : [...M, d];
+        sel = mehr.length === 1 ? mehr[0] : null; if (sel) mehr = []; zeig(); e.stopPropagation(); return; }
+      mehr = []; sel = d; zeig(); if (sel) e.stopPropagation();
     });
+    /* Aufziehrahmen auf freier Fläche: wählt alle Markierungen, die er berührt */
+    S.addEventListener('pointerdown', (e) => {
+      if (!SK.id || SK.werkzeug !== 'zeigen' || e.button !== 0 || e.target.closest('.bpm-x,.bpm-sel,.bpu-sig,.bph-sktxt')) return;
+      const q = punkt(e); if (!q || getroffen(q)) return;
+      auf = { q, x: e.clientX, y: e.clientY, el: null };
+    });
+    S.addEventListener('pointermove', (e) => {
+      if (!auf) return;
+      if (!auf.el) { if (Math.hypot(e.clientX - auf.x, e.clientY - auf.y) < 5) return; auf.el = document.createElement('div'); auf.el.className = 'bpm-auf'; auf.q.wr.appendChild(auf.el); try { S.setPointerCapture(e.pointerId); } catch { /* egal */ } }
+      const r = auf.q.wr.getBoundingClientRect(), x1 = Math.max(0, Math.min(auf.x, e.clientX) - r.left), y1 = Math.max(0, Math.min(auf.y, e.clientY) - r.top);
+      const x2 = Math.min(r.width, Math.max(auf.x, e.clientX) - r.left), y2 = Math.min(r.height, Math.max(auf.y, e.clientY) - r.top);
+      auf.box = [x1, y1, x2, y2]; Object.assign(auf.el.style, { left: x1 + 'px', top: y1 + 'px', width: (x2 - x1) + 'px', height: (y2 - y1) + 'px' });
+    });
+    const aufLos = () => {
+      if (!auf) return; const a = auf; auf = null; if (!a.el) return;
+      a.el.remove(); gezogen = true; setTimeout(() => { gezogen = false; }, 0);
+      const [x1, y1, x2, y2] = a.box || [0, 0, 0, 0];
+      const L = SK.striche.filter((d) => d.seite === a.q.seite && d.id && (() => { const [x, y, w, h] = rahmen(d, a.q.W, a.q.Hh); return x < x2 && x + w > x1 && y < y2 && y + h > y1; })());
+      sel = L.length === 1 ? L[0] : null; mehr = L.length > 1 ? L : []; zeig();
+    };
+    S.addEventListener('pointerup', aufLos); S.addEventListener('pointercancel', aufLos);
     document.addEventListener('keydown', (e) => {
+      if (mehr.length && el.isConnected && ['Delete', 'Backspace'].includes(e.key) && !(window.bpTippt && bpTippt(e.target)) && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); const M = mehr; mehr = []; loeschen(M); return; }
       if (!sel || !el.isConnected || !['Delete', 'Backspace'].includes(e.key) || (window.bpTippt && bpTippt(e.target)) || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       e.preventDefault(); loeschen([sel]);
     });
@@ -136,7 +174,7 @@
     const radLos = () => { if (!rad) return; const L = rad; rad = null; SK._rad = []; L.forEach((d) => { delete d.weg; });
       if (L.length) { SK.striche.push(...L); loeschen(L, L.length === 1 ? 'Markierung wegradiert' : `${L.length} Markierungen wegradiert`); } };
     S.addEventListener('pointerup', radLos); S.addEventListener('pointercancel', radLos);
-    return { weg: () => { sel = null; weg(); }, modus: () => S.classList.toggle('bpm-radier', !!SK.id && SK.werkzeug === 'radier'), zeig };
+    return { weg: () => { sel = null; mehr = []; weg(); }, modus: () => S.classList.toggle('bpm-radier', !!SK.id && SK.werkzeug === 'radier'), zeig };
   }
   window.bpMarkWahl = { bild, einrichten, treffer, rahmen };
 })();

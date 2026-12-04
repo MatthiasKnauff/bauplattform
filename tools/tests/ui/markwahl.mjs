@@ -66,6 +66,14 @@ export async function markWahlPruefen(browser, repo) {
     await p.waitForTimeout(800);
     await p.click('[data-skw="radier"]'); await zieh([0.35, 0.1], [0.35, 0.3]);
     pruef(await warte(() => !K.striche.length), 'Radiergummi löscht den Strich nicht');
+    // Aufziehrahmen (04.12.2026): zwei Striche, Rahmen auf freier Fläche über beide – ein ✕ für alle, Entf löscht beide in einem Schritt
+    await p.click('[data-skw="stift"]'); await zieh([0.6, 0.12], [0.7, 0.12]); await zieh([0.6, 0.16], [0.7, 0.16]);
+    pruef(await warte(() => K.striche.length === 2), 'zwei Striche für den Rahmen nicht angekommen'); await p.waitForTimeout(800);
+    await p.click('[data-skw="zeigen"]'); await zieh([0.55, 0.08], [0.75, 0.2]);
+    pruef(await p.evaluate(() => document.querySelectorAll('.bpm-sel').length === 2 && document.querySelectorAll('.bpm-x').length === 1), 'Aufziehrahmen wählt nicht beide Striche');
+    const u0 = await p.evaluate(() => window.UNDO.length); await p.keyboard.press('Delete');
+    pruef(await warte(() => !K.striche.length), 'Entf löscht die gewählten nicht'); await p.waitForTimeout(500);
+    pruef(await p.evaluate((u) => window.UNDO.length === u + 1 && /2 Markierungen/.test(window.UNDO[u][0]), u0), 'Rahmen: nicht ein Rückgängig für beide');
     // fremde Unterschrift (uid 2): auswählbar, kein ✕, nicht wegradierbar
     K.striche.push({ id: ++K.n, uid: 2, name: 'Bieter', seite: 1, art: 'bild', farbe: '#e5484d', breite: 0.003, pts: [[0.6, 0.3], [0.8, 0.35]], png: PNG, text: 'B. Bieter' }); K.seq++;
     await p.waitForTimeout(1000);

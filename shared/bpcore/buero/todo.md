@@ -312,6 +312,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 04.12.2026: Markierungen auf Plänen (PDF-Ansicht): Aufziehrahmen auf freier Fläche und Strg+Klick wählen mehrere, ✕/Entf löscht alle in einem Schritt (`bp/markwahl.js`, prüft `ui/markwahl.mjs`)
 - 04.12.2026: PDF-Editor – Randleiste „Zusammenarbeit“: wer dabei/eingeladen ist, Link für Kolleg:innen, freier Link ohne Anmeldung (`/api/bp/pdfeditor/<tok>/runde`).
 - 04.12.2026: PDF-Editor – Kolleg:innen gleich in der Randleiste anwählen; „Link für Partner:innen“ (freier Link) gekürzt unter dem Knopf; neuer Link liefert seine Kennung (`neu.id`).
 - 04.12.2026: PDF-Editor – Fotos, Stempel und Unterschriften gehen beim gemeinsamen Skizzieren mit (Strich der Art „bild“ mit PNG); Abgleich im Editor alle 700 ms.

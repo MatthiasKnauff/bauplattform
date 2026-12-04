@@ -1,5 +1,13 @@
 [
  {
+  "id": "markwahl-rahmen",
+  "datum": "2026-12-04",
+  "app": "alle",
+  "titel": "Markierungen: mehrere auf einmal wählen",
+  "text": "Beim Markieren auf Plänen mit ✋ „Auswählen“: einen Rahmen auf freier Fläche aufziehen oder mit Strg+Klick weitere dazunehmen – ✕ oder Entf löscht alle gewählten in einem Schritt (Rückgängig holt sie zurück).",
+  "ziel": ".bph-skl [data-skw=\"zeigen\"]"
+ },
+ {
   "id": "pdfeditor-partnerlink",
   "datum": "2026-12-04",
   "app": "alle",

@@ -220,6 +220,7 @@
         mk ? '<button type="button" data-sk="voll">⤢ Leisten ausblenden (mehr Platz)</button>' : '', mk && !H.GAST ? '<hr>' : '',
         H.GAST || !(ENG() || mk) ? '' : `<button type="button" data-gv="dr">🖨 Drucken${mk || SK.dauer ? ' mit Markierungen' : ''}</button><button type="button" data-gv="dl">⤴ Teilen / speichern</button>`,   // am Rechner stehen Senden, Ablegen, Drucken, Speichern oben
         x.typ === 'pdf' && TOUCH && ENG() ? '<button type="button" data-gv="fs">▢ Ganze Seite</button><button type="button" data-gv="fb">↔ Auf Breite</button>' : '',
+        !H.GAST && x.typ === 'pdf' && ENG() ? '<button type="button" data-sk="editor">✎ Im PDF-Editor öffnen</button>' : '',   // Windows-App, Skizzen gehen hin und her (bpcore/pdfeditor.py)
         !mk && !H.GAST && x.url && H.bauherrAn && H.bauherrAn() && (x.pid || H.projektId()) ? '<button type="button" data-gv="bh">🏠 Für Bauherr:in freigeben …</button>' : ''].join('');   // Fotos, Rechnungen, Mängel … ins Bauherrenportal (bp/freigeben.js)
     }
     function skZeichnen(seite) {
@@ -289,6 +290,19 @@
         SK.id = r.id; SK.striche = []; SK.seq = 0; items[i].skizze = r.id;
         await skAbgleich(); skLauf(); skModus();
       } catch (e) { alert(e.message); } finally { b.disabled = false; }
+    }
+    async function skEditor() {   // Plan im PDF-Editor öffnen: dieselbe Skizze wie beim Markieren, Schlüssel nur für sie und mich (bpcore/pdfeditor.py)
+      if (!roh) return;
+      try {
+        let sid = SK.id || SK.dauer;
+        if (!sid) {
+          const fd = new FormData(); fd.append('datei', new Blob([roh], { type: 'application/pdf' }), items[i].name || 'Plan.pdf'); fd.append('name', items[i].name || 'Plan.pdf');
+          sid = (await KX('api/bp/skizze', { method: 'POST', body: fd })).id; items[i].skizze = sid;
+        }
+        const r = await SKJ(`api/bp/skizze/${sid}/pdfeditor`, 'POST', { basis: location.origin });
+        location.href = 'pdfeditor://open?u=' + encodeURIComponent(r.adresse);
+        if (window.toast) toast('Der Plan öffnet sich im PDF-Editor. Fehlt die App, bitte zuerst den PDF-Editor installieren.');
+      } catch (e) { alert(e.message); }
     }
     async function skBeitreten(id) {
       try { const r = await SKJ(`api/bp/skizze/${id}`, 'POST'); SK.id = id; SK.striche = []; SK.seq = 0; skUebernehmen(r); alleZeichnen(); skLeiste(); skLauf(); skModus(); }
@@ -481,6 +495,7 @@
       const b = e.target.closest('[data-sk]'); if (!b) return;
       const a = b.dataset.sk; el.querySelector('.bph-gvm').hidden = true;
       if (a === 'gemeinsam') { if (!SK.id) await skStart(); if (SK.id) skEinladen(); return; }   // Markieren beginnen und gleich einladen
+      if (a === 'editor') return skEditor();
       if (!SK.id) return;
       if (a === 'zurueck') { await SKJ(`api/bp/skizze/${SK.id}/loeschen`, 'POST', { was: 'letzter' }).catch((er) => alert(er.message)); return skAbgleich(); }
       if (a === 'alle') { if (!(await bpFrage(SK.owner === ich() ? 'Alle Markierungen auf diesem Plan löschen – auch die der anderen?' : 'Alle deine Markierungen löschen?'))) return; await SKJ(`api/bp/skizze/${SK.id}/loeschen`, 'POST', { was: 'alle' }).catch((er) => alert(er.message)); return skAbgleich(); }

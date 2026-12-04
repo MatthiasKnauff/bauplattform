@@ -108,6 +108,8 @@ def _sauber(d):
     except (TypeError, ValueError):
         seite = 1
     out = {"seite": seite, "art": art, "farbe": farbe, "breite": breite, "pts": pts}
+    if art == "rechteck" and d.get("form") in ("wolke", "kreis"):   # aus dem PDF-Editor (pdfeditor.py): hier als Rechteck, dort wieder in seiner Form
+        out["form"] = d["form"]
     if art == "text":
         out["text"] = str(d.get("text") or "")[:300]
     if art == "bild":   # Unterschrift: pts = [oben links, unten rechts], png (Base64), Name/Datum, Drehung, Felder des Prüfstempels

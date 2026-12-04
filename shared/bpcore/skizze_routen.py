@@ -5,7 +5,7 @@ Eingehängt in head.blueprint():  skizze_routen.routen(bp, user, _stempel_felder
 """
 from flask import Response, jsonify, request
 
-from . import dateien, db, konto, mail, skizze, stempel
+from . import dateien, db, konto, mail, pdfeditor, skizze, stempel
 
 
 def routen(bp, user, _stempel_felder):
@@ -160,6 +160,87 @@ def routen(bp, user, _stempel_felder):
                 except Exception as e:
                     fehl.append(f"{r['name']}: {str(e)[:120]}")
         return jsonify(ok=True, mails=gesendet, fehler=fehl)
+
+    # ---- PDF-Editor (Windows-App) – siehe pdfeditor.py: Schlüssel je Skizze und Person, danach ohne Anmeldung nur mit dem Schlüssel
+    @bp.post("/api/bp/skizze/<sid>/pdfeditor")
+    def skizze_pdfeditor(sid):
+        """{basis}: Adresse für pdfeditor://open?u=… (Planbeschreibung mit Schlüssel)."""
+        import re as _re
+        u = user()
+        if not u:
+            return jsonify(error="Nicht angemeldet"), 401
+        basis = str((request.get_json(silent=True) or {}).get("basis") or "").strip()[:200]
+        if not _re.fullmatch(r"https?://[\w.:-]+", basis):
+            return jsonify(error="Ungültige Adresse"), 400
+        with db.tx() as c:
+            if not skizze.darf(c, sid, u):
+                return jsonify(error="Keine Einladung zu dieser Skizze."), 403
+            return jsonify(adresse=f"{basis}/api/bp/pdfeditor/{pdfeditor.token(c, u, sid)}")
+
+    def _abgelaufen():
+        return jsonify(fehler="Der Link ist abgelaufen – den Plan im Bauportal neu im PDF-Editor öffnen."), 404
+
+    @bp.get("/api/bp/pdfeditor/<tok>")
+    def pdfeditor_plan(tok):
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            sid, u, r = e
+        a = f"/api/bp/pdfeditor/{tok}"
+        return jsonify(name=r["name"], wer=skizze.name_von(u), pdf=a + "/datei", striche=a + "/striche", bild=a + "/bild"), 200, {"Cache-Control": "no-store"}
+
+    @bp.get("/api/bp/pdfeditor/<tok>/datei")
+    def pdfeditor_datei(tok):
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            roh = dateien.inhalt(c, c.execute("SELECT datei, datei_ref FROM skizze WHERE id=?", (e[0],)).fetchone(), "datei")
+        return Response(roh, mimetype="application/pdf", headers={"Cache-Control": "no-store"})
+
+    @bp.route("/api/bp/pdfeditor/<tok>/striche", methods=["GET", "POST"])
+    def pdfeditor_striche(tok):
+        if (request.content_length or 0) > 400_000:
+            return jsonify(fehler="Zu groß"), 413
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            sid, u, _ = e
+            M = pdfeditor.masse(c, sid)
+            if request.method == "POST":
+                try:
+                    r = skizze.strich(c, sid, u, pdfeditor.aus_editor(request.get_json(silent=True) or {}, M))
+                except ValueError as er:
+                    return jsonify(fehler=str(er)), 400
+                skizze.dauerhaft_setzen(c, sid, True)   # was im Editor entsteht, bleibt am Plan (wie im Neuaufbau)
+                return jsonify(id=str(r["id"]))
+            rows = c.execute("SELECT id, uid, name, data, created FROM skizze_strich WHERE skizze_id=? AND geloescht=0 ORDER BY id", (sid,)).fetchall()
+            L = [x for x in (pdfeditor.fuer_editor(d, M, u["id"]) for d in rows) if x]
+        return jsonify(striche=L), 200, {"Cache-Control": "no-store"}
+
+    @bp.delete("/api/bp/pdfeditor/<tok>/striche/<int:i>")
+    def pdfeditor_weg(tok, i):
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return _abgelaufen()
+            sid, u, _ = e
+            x = c.execute("SELECT uid FROM skizze_strich WHERE id=? AND skizze_id=? AND geloescht=0", (i, sid)).fetchone()
+            if x and x["uid"] != u["id"]:
+                return jsonify(fehler="Nur eigene Striche lassen sich löschen"), 403
+            skizze.loeschen(c, sid, u, i)
+        return jsonify(ok=True)
+
+    @bp.get("/api/bp/pdfeditor/<tok>/bild/<int:i>")
+    def pdfeditor_bild(tok, i):
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            png = pdfeditor.bild(c, e[0], i) if e else None
+        if not png:
+            return jsonify(fehler="Nicht gefunden"), 404
+        return Response(png, mimetype="image/png", headers={"Cache-Control": "no-store"})
 
     # ---- Externe Gäste (ohne Anmeldung) – siehe skizze.py „Externe Gäste“
     @bp.route("/api/bp/skizze/<sid>/gastlinks", methods=["GET", "POST", "DELETE"])

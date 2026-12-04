@@ -1,5 +1,13 @@
 [
  {
+  "id": "pdfeditor-oeffnen",
+  "datum": "2026-12-04",
+  "app": "alle",
+  "titel": "Pläne im PDF-Editor öffnen",
+  "text": "In der PDF-Ansicht steht unter ⋯ jetzt „Im PDF-Editor öffnen“. Der Plan öffnet sich im PDF-Editor für Windows; was du dort markierst (Wolke, Haken, Kreuz, Pfeil, Text …), erscheint hier beim Markieren und bleibt am Plan – und umgekehrt. Der Link gilt einen Arbeitstag lang nur für dich.",
+  "ziel": ""
+ },
+ {
   "id": "bauantrag-plaene-hochkant",
   "datum": "2026-12-01",
   "app": "bauantrag",

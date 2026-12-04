@@ -6125,5 +6125,13 @@
   "titel": "Drucken nach Format: Fenster bleibt offen",
   "text": "Beim Drucken nach Papierformat bleibt das Fenster nach dem ersten Auftrag offen. Jedes gedruckte Format bekommt ein grünes Häkchen, das nächste ist hervorgehoben. Auch wieder geöffnet stehen die Häkchen noch da, bis sich das PDF ändert.",
   "ziel": ".bed-bar [data-d=\"druck\"]"
+ },
+ {
+  "id": "pdfeditor-verbinden",
+  "datum": "2026-12-04",
+  "app": "portal",
+  "titel": "PDF-Editor mit dem Bauportal verbinden",
+  "text": "Im PDF-Editor (Windows) unter „Bauportal“ die Adresse eintragen und verbinden – danach siehst du dort deine Projekte, Pläne und Dateien, und Einladungen zum Skizzieren gehen im Editor gleich auf. Trennen geht im Editor.",
+  "ziel": ""
  }
 ]

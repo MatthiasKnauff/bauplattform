@@ -5,7 +5,7 @@ Eingehängt in head.blueprint():  skizze_routen.routen(bp, user, _stempel_felder
 """
 from flask import Response, jsonify, request
 
-from . import dateien, db, konto, mail, pdfeditor, skizze, stempel
+from . import dateien, db, konto, mail, pdfeditor, pdfeditor_konto, skizze, stempel
 
 
 def routen(bp, user, _stempel_felder):
@@ -162,6 +162,7 @@ def routen(bp, user, _stempel_felder):
         return jsonify(ok=True, mails=gesendet, fehler=fehl)
 
     # ---- PDF-Editor (Windows-App) – siehe pdfeditor.py: Schlüssel je Skizze und Person, danach ohne Anmeldung nur mit dem Schlüssel
+    pdfeditor_konto.routen(bp)   # verbundener Editor: Projekte, Pläne, Dateien, Einladungen (04.12.2026)
     @bp.post("/api/bp/skizze/<sid>/pdfeditor")
     def skizze_pdfeditor(sid):
         """{basis}: Adresse für pdfeditor://open?u=… (Planbeschreibung mit Schlüssel)."""

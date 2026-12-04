@@ -312,6 +312,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 04.12.2026: PDF-Editor – Randleiste „Zusammenarbeit“: wer dabei/eingeladen ist, Link für Kolleg:innen, freier Link ohne Anmeldung (`/api/bp/pdfeditor/<tok>/runde`).
 - 04.12.2026: PDF-Editor mit dem alten Bauportal verbinden (vorläufig): Projekte, Pläne, Dateien, Einladungen gehen im Editor gleich auf, eigene Dateien teilen (`bpcore/pdfeditor_konto.py`).
 - 04.12.2026: „Alle Dateien“ – Mein Ordner wird jetzt nachts mit eingelesen (vorher nur Projekte); ein laufendes Einlesen steht in der Datenbank, so startet die Nachfrage aus dem zweiten Prozess kein zweites Einlesen desselben großen Ordners.
 - 04.12.2026: Aus dem PDF-Editor zum Skizzieren einladen (Kolleg:innen wählen, Einladung wie in der PDF-Ansicht).

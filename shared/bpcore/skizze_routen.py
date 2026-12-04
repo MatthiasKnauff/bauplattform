@@ -190,7 +190,7 @@ def routen(bp, user, _stempel_felder):
             sid, u, r = e
         a = f"/api/bp/pdfeditor/{tok}"
         return jsonify(name=r["name"], wer=skizze.name_von(u), pdf=a + "/datei", striche=a + "/striche", bild=a + "/bild",
-                       kollegen=a + "/kollegen", einladen=a + "/einladen"), 200, {"Cache-Control": "no-store"}
+                       kollegen=a + "/kollegen", einladen=a + "/einladen", runde=a + "/runde"), 200, {"Cache-Control": "no-store"}
 
     @bp.get("/api/bp/pdfeditor/<tok>/kollegen")
     def pdfeditor_kollegen(tok):
@@ -241,6 +241,7 @@ def routen(bp, user, _stempel_felder):
                     return jsonify(fehler=str(er)), 400
                 skizze.dauerhaft_setzen(c, sid, True)   # was im Editor entsteht, bleibt am Plan (wie im Neuaufbau)
                 return jsonify(id=str(r["id"]))
+            skizze.zeiger(c, sid, u, {})   # der Editor fragt laufend nach: so sehen alle, dass die Person dabei ist (ohne Zeiger auf der Seite)
             rows = c.execute("SELECT id, uid, name, data, created FROM skizze_strich WHERE skizze_id=? AND geloescht=0 ORDER BY id", (sid,)).fetchall()
             L = [x for x in (pdfeditor.fuer_editor(d, M, u["id"]) for d in rows) if x]
         return jsonify(striche=L), 200, {"Cache-Control": "no-store"}

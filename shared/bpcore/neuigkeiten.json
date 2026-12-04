@@ -6133,5 +6133,13 @@
   "titel": "PDF-Editor mit dem Bauportal verbinden",
   "text": "Im PDF-Editor (Windows) unter „Bauportal“ die Adresse eintragen und verbinden – danach siehst du dort deine Projekte, Pläne und Dateien, und Einladungen zum Skizzieren gehen im Editor gleich auf. Trennen geht im Editor.",
   "ziel": ""
+ },
+ {
+  "id": "pdfeditor-zusammenarbeit",
+  "datum": "2026-12-04",
+  "app": "portal",
+  "titel": "PDF-Editor: Zusammenarbeit mit freiem Link",
+  "text": "Im PDF-Editor zeigt die Randleiste „Zusammenarbeit“, wer gerade mitskizziert und wer eingeladen ist. Dort gibt es den Link für Kolleg:innen und einen freien Link ohne Anmeldung (1, 7 oder 30 Tage, jederzeit zurückziehbar) – mitmachen geht damit auch im Browser.",
+  "ziel": ""
  }
 ]

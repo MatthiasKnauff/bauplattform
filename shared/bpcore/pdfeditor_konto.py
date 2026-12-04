@@ -134,6 +134,33 @@ def ordner_inhalt(res, unter):
     return [{"name": n, "ordner": True, "groesse": 0, "geaendert": ""} for n in sorted(ordner, key=str.lower)] + sorted(dateien_, key=lambda x: x["name"].lower())
 
 
+DABEI_MS = 15000   # wer in den letzten Sekunden nachgefragt oder gezeigt hat, ist „dabei“
+
+
+def runde(c, sid, ich):
+    """Wer an der Skizze arbeitet: Teilnehmer:innen, Eingeladene und Gäste mit Stand – dabei · eingeladen · war dabei."""
+    r = c.execute("SELECT owner, owner_name, teilnehmer FROM skizze WHERE id=?", (sid,)).fetchone()
+    jetzt = int(time.time() * 1000)
+    cur = {x["uid"]: x for x in c.execute("SELECT uid, name, farbe, t FROM skizze_cursor WHERE skizze_id=?", (sid,))}
+    offen = {x["an"]: x["von"] for x in c.execute("SELECT an, von FROM skizze_einladung WHERE skizze_id=? AND erledigt=0", (sid,))}
+    try:
+        teil = json.loads(r["teilnehmer"] or "[]")
+    except ValueError:
+        teil = []
+    ids = list(dict.fromkeys([r["owner"], *teil, *offen.keys()]))
+    namen = {u["id"]: skizze.name_von(u) for u in c.execute(f"SELECT * FROM users WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
+    aus = []
+    for uid in ids + [g for g in cur if g < 0]:   # Gäste über den freien Link: negative Nummern, nur solange sie da waren
+        z = cur.get(uid)
+        da = bool(z) and jetzt - z["t"] < DABEI_MS
+        stand = "dabei" if da else "eingeladen" if uid in offen else "war dabei" if z or uid in teil else "eingeladen"
+        aus.append({"id": str(uid), "name": (z["name"] if z else None) or namen.get(uid) or "?", "stand": stand, "ich": uid == ich["id"],
+                    "farbe": z["farbe"] if z else skizze.farbe_von(r, uid), "gast": uid < 0, "besitzer": uid == r["owner"],
+                    **({"von": offen[uid]} if uid in offen and not da else {})})
+    rang = {"dabei": 0, "eingeladen": 1, "war dabei": 2}
+    return sorted(aus, key=lambda x: (not x["ich"], rang[x["stand"]], x["name"].lower()))
+
+
 SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDF-Editor verbinden</title><style>body{{font:15px system-ui,sans-serif;background:#f4f6f9;color:#1b1f24;display:grid;place-items:center;min-height:100vh;margin:0}}
 .k{{background:#fff;border-radius:10px;box-shadow:0 2px 12px #0002;padding:28px 32px;max-width:420px}}h1{{font-size:19px;margin:0 0 12px}}
@@ -294,6 +321,25 @@ def routen(bp):
         name = str(b.get("name") or "Datei.pdf")[:200]
         with db.tx() as c:
             return jsonify(adresse=_adresse(c, u, _skizze_fuer(c, u, name, pdf)))
+
+    # ---- Zusammenarbeit an einer Skizze (Randleiste im Editor): wer dabei ist, Links für Kolleg:innen und freie Links ohne Anmeldung
+    @bp.route("/api/bp/pdfeditor/<tok>/runde", methods=["GET", "POST", "DELETE"])
+    def pe_runde(tok):
+        """GET: {leute, link, freie}; POST {tage}: neuer freier Link → {freier}; DELETE {id}: freien Link zurückziehen."""
+        with db.tx() as c:
+            e = pdfeditor.pruefen(c, tok)
+            if not e:
+                return jsonify(fehler="Der Link ist abgelaufen – den Plan im Bauportal neu im PDF-Editor öffnen."), 404
+            sid, u, _ = e
+            neu = None
+            if request.method == "POST":
+                tage = (request.get_json(silent=True) or {}).get("tage")
+                token, ab = skizze.gast_link(c, sid, u, tage if isinstance(tage, int) else 7)
+                neu = {"link": f"{_basis()}/gast/{token}", "bis": ab}
+            elif request.method == "DELETE":
+                skizze.gast_widerrufen(c, sid, str((request.get_json(silent=True) or {}).get("id") or "")[:12] or None)
+            out = {"leute": runde(c, sid, u), "link": f"{_basis()}/#skizze={sid}", "freie": skizze.gast_links(c, sid), **({"neu": neu} if neu else {})}
+        return jsonify(out), 200, {"Cache-Control": "no-store"}
 
     @bp.get("/pdfeditor/konto/einladungen")
     @_mit_editor

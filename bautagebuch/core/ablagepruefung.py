@@ -452,7 +452,7 @@ def start():
     with db.tx() as c:
         if _lies(c, AUFTRAG) or _lies(c, STAND, {}).get("laeuft"):
             _weg(c, AUFTRAG)
-            _setze(c, STAND, {"laeuft": False, "fehler": "Die Untersuchung wurde durch einen Neustart der Dienste abgebrochen – bitte neu starten."})
+            _setze(c, STAND, {"laeuft": False, "fehler": "Neustart der Dienste – bitte neu starten."})
         _weg(c, "ablagepruefung:erste")
 
     def schleife():

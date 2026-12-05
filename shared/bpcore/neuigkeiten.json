@@ -1,5 +1,12 @@
 [
  {
+  "id": "images-aufraeumen",
+  "datum": "2026-12-05",
+  "app": "admin",
+  "titel": "Alte Images werden aufgeräumt",
+  "text": "Der Server löscht jetzt beim Start und dann täglich Docker-Images, die seit über 7 Tagen von keinem Container mehr benutzt werden – vorher blieben bei jedem Update die alten liegen und füllten die Platte."
+ },
+ {
   "id": "ablage-aufraeumen",
   "datum": "2026-12-05",
   "app": "admin",

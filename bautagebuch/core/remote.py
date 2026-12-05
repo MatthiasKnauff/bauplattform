@@ -109,6 +109,24 @@ class Folder:
         with open(self._p(rel), "rb") as f:
             return f.read(limit or -1)
 
+    def pruefsumme(self, rel, limit=None):
+        """SHA-1 des Inhalts (oder der ersten limit Bytes) – stückweise gelesen, der Speicher bleibt klein."""
+        return _pruefsumme(open(self._p(rel), "rb"), limit)
+
+
+def _pruefsumme(datei, limit=None):
+    import hashlib
+    h, rest = hashlib.sha1(), limit
+    with datei as f:
+        while rest is None or rest > 0:
+            stueck = f.read(1 << 20 if rest is None else min(1 << 20, rest))
+            if not stueck:
+                break
+            h.update(stueck)
+            if rest is not None:
+                rest -= len(stueck)
+    return h.hexdigest()
+
 
 def _fehlt(e):
     """Meldet der Dateiserver „Ordner/Datei nicht vorhanden“ (und nicht etwa einen Verbindungsfehler)?"""
@@ -226,6 +244,10 @@ class Smb:
     def read(self, rel, limit=None):
         with self.sc.open_file(self._unc(clean_path(rel)), mode="rb") as f:
             return f.read(limit or -1)
+
+    def pruefsumme(self, rel, limit=None):
+        """SHA-1 des Inhalts (oder der ersten limit Bytes) – stückweise gelesen, der Speicher bleibt klein."""
+        return _pruefsumme(self.sc.open_file(self._unc(clean_path(rel)), mode="rb"), limit)
 
     @_schreibschutz
     def delete(self, rel, is_dir):

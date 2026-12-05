@@ -48,6 +48,7 @@ import { zurueckPruefen } from './zurueck.mjs';
 import { honorarPruefen } from './honorar.mjs';
 import { adrAufraeumenPruefen } from './adraufraeumen.mjs';
 import { verwaltungNavPruefen } from './verwaltungnav.mjs';
+import { ablageAufrPruefen } from './ablageaufr.mjs';
 import { datenMaskePruefen } from './datenmaske.mjs';
 import { datumPruefen } from './datum.mjs';
 import { ablageEinstPruefen } from './ablageeinst.mjs';
@@ -401,6 +402,10 @@ if (dran()) { let f = [];
 if (dran()) { let f = [];
   try { f = await verwaltungNavPruefen(b, path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')); } catch (e) { f = ['Prüfung bricht ab – ' + String(e.message).split('\n')[0]]; }
   if (f.length) { fehler.push('Verwaltung „Für mich“:\n    - ' + f.join('\n    - ')); console.log('  FEHLER  Verwaltung „Für mich“'); } else { ok++; console.log('  ok      Verwaltung „Für mich“'); } }
+// Ablage aufräumen (admin-ablage.js) – nachgebildeter Server, siehe ablageaufr.mjs
+if (dran()) { let f = [];
+  try { f = await ablageAufrPruefen(b, path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')); } catch (e) { f = ['Prüfung bricht ab – ' + String(e.message).split('\n')[0]]; }
+  if (f.length) { fehler.push('Ablage aufräumen:\n    - ' + f.join('\n    - ')); console.log('  FEHLER  Ablage aufräumen'); } else { ok++; console.log('  ok      Ablage aufräumen'); } }
 // Adressen aufräumen (adressen-aufraeumen.js) – nachgebildeter Server, siehe adraufraeumen.mjs
 if (dran()) { let f = [];
   try { f = await adrAufraeumenPruefen(b, path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')); } catch (e) { f = ['Prüfung bricht ab – ' + String(e.message).split('\n')[0]]; }

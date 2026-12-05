@@ -178,13 +178,6 @@ html.embed body{background:transparent}
 .ap-r span.ap-sw{display:inline-flex;flex-direction:row;border:1px solid var(--line);border-radius:calc(999px*var(--rkp,1));padding:2px;gap:2px}.ap-sw button{border:0;background:none;padding:.22rem .8rem;border-radius:calc(999px*var(--rkp,1));color:var(--mute);cursor:pointer;font:inherit;font-size:.85rem}.ap-sw button.on{background:var(--y);color:var(--on);font-weight:600}
 .stp{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem}.stp-k{display:grid;gap:.35rem;border:1px solid var(--line);border-radius:calc(10px*var(--rk,1));padding:.7rem}
 .stp-b{min-height:90px;display:grid;place-items:center;background:#fff;border-radius:calc(8px*var(--rk,1))}.stp-b img{max-width:100%;max-height:110px;transform:rotate(-3deg)}
-.ab-balken{position:sticky;top:0;z-index:3}#abWurzel>.card,#abWurzel>.ab-zahlen{margin-bottom:.8rem}.ab-bz{display:flex;justify-content:space-between;gap:.6rem}.ab-spur{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:.45rem 0}
-.ab-spur i{display:block;height:100%;background:var(--y);border-radius:99px;transition:width .4s}.ab-spur i.wartet{opacity:.35}.ab-klein{font-size:.82rem}.ab-h{margin:0 0 .3rem}
-.ab-zahlen{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;margin:.8rem 0}.ab-zahl{border:1px solid var(--line);border-radius:calc(9px*var(--rkp,1));background:var(--card,#fff);padding:.5rem .7rem;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.ab-zahl.an{border-color:var(--y);box-shadow:0 0 0 2px color-mix(in srgb,var(--y) 25%,transparent)}.ab-zahl b{display:block;font-size:1.3rem}.ab-zahl small{color:var(--mute)}
-.ab-fund{border-bottom:1px solid var(--line);padding:.5rem 0}.ab-fund.ok{opacity:.55}.ab-fk{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
-.ab-z{display:grid;grid-template-columns:1fr 5.5rem 6rem 10rem;gap:.5rem;font-size:.84rem;padding:.15rem 0}.ab-pf{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;cursor:copy}
-.ab-hw{color:var(--mute)}.ab-hw.gut{color:var(--ok,#2e7d32);font-weight:600}
 </style>
 </head>
 <body>
@@ -194,7 +187,6 @@ html.embed body{background:transparent}
 </main>
 <script src="bp/baukasten.js"></script>
 <script src="static/admin-ordner.js"></script>
-<script src="static/admin-ablage.js"></script>
 <script src="static/admin-rollen.js"></script>
 <script src="static/admin-wer.js"></script>
 <script src="bp/suche.js"></script>
@@ -216,7 +208,7 @@ let tab = (location.hash || (EMBED ? '#einstellungen' : '#projekte')).slice(1), 
 if (tab === 'ordner') tab = 'einstellungen-ablage';   // „Projektordner“ steht seit 17.11.2026 in Ablage & Server
 if (tab.startsWith('einstellungen-')) { data.stab = tab.slice(14); tab = 'einstellungen'; }
 if (tab === 'status' || tab === 'audit') { data.sys = tab === 'audit' ? 'protokoll' : 'health'; tab = 'system'; }   // alte Lesezeichen
-const SYS = [['health', 'Server-Status'], ['bugs', 'Bug-Meldungen'], ['hilfe', 'Hilfe-Anfragen'], ['fehler', 'Fehlermeldungen'], ['protokoll', 'Protokoll'], ['altpdf', 'Ablage aufräumen']];
+const SYS = [['health', 'Server-Status'], ['bugs', 'Bug-Meldungen'], ['hilfe', 'Hilfe-Anfragen'], ['fehler', 'Fehlermeldungen'], ['protokoll', 'Protokoll'], ['altpdf', 'Alte PDFs aufräumen']];
 const sysNav = () => werHtml();   // die Bereiche von „System“ stehen links in der Navigation; oben nur „Wer darf hier hinein?“
 const ago = (t) => { if (!t) return '–'; const s = Date.now() / 1000 - t; return s < 90 ? 'gerade eben' : s < 3600 ? `vor ${Math.round(s / 60)} Min.` : s < 86400 ? `vor ${Math.round(s / 3600)} Std.` : new Date(t * 1000).toLocaleDateString('de-DE'); };
 /* Links (bpNav) statt Reiter oben: Büro, Menschen, Einstellungen, System mit seinen Bereichen */
@@ -272,7 +264,7 @@ addEventListener('hashchange', () => {   // Verwaltung → Einstellungen → …
 
 async function load() {
   const m = $('#main');
-  if (tab !== 'einstellungen') m.classList.toggle('bp-voll', !(tab === 'system' && (data.sys || 'health') === 'health'));   // Tabellen und Listen in voller Breite; Server-Status und Aufräumen (Karten, Text) bleiben schmal
+  if (tab !== 'einstellungen') m.classList.toggle('bp-voll', !(tab === 'system' && ['health', 'altpdf'].includes(data.sys || 'health')));   // Tabellen und Listen in voller Breite; Server-Status und Aufräumen (Karten, Text) bleiben schmal
   try {
     await werLaden();
     if (tab === 'projekte') { data.p = await api('api/projects'); data.aq = await api('api/akquisen').catch(() => []); renderProjects(); }
@@ -283,7 +275,7 @@ async function load() {
     else if (tab === 'neumail') await renderNeumail();   // admin-neumail.js
     else if (tab === 'meldungen') { m.innerHTML = '<div class="stnav"><h1>Benachrichtigungen</h1><p class="mute" style="margin-top:-.4rem">Erinnerungen, automatische Hinweise, Kalendereinladungen und Mails, die von selbst gehen – ansehen, ausschalten, löschen, je Rolle festlegen.</p></div><section id="mlBox"></section>'; BPHead.meldungen($('#mlBox'), {}); }
     else if ((data.sys || 'health') === 'health') { m.innerHTML = sysNav() + '<p class="mute">Prüfe die Dienste …</p>'; data.st = await api('api/status'); renderStatus(); }
-    else if (data.sys === 'altpdf') { await renderAblage(); }   // admin-ablage.js, darunter die alten PDFs
+    else if (data.sys === 'altpdf') { renderAltPdf(); }
     else if (data.sys === 'fehler') { data.f = await api('api/bp/fehler'); renderFehler(); }
     else if (data.sys === 'bugs') { data.b = await api('api/bp/bug'); renderBugs(); }
     else if (data.sys === 'hilfe') { data.h = await api('api/bp/hilfe?alle=1'); renderHilfe(); }
@@ -293,7 +285,7 @@ async function load() {
 }
 
 
-/* ---------- Alte PDFs auf dem Projektserver (früher im Bautagebuch unter „Protokoll“) – unter „Ablage aufräumen“ (admin-ablage.js) ---------- */
+/* ---------- Alte PDFs auf dem Projektserver (früher im Bautagebuch unter „Protokoll“) ---------- */
 function renderAltPdf() {
   const A = data.alt || (data.alt = { scope: 'active', res: null, sel: new Set(), busy: false });
   const gp = window.BPHead && BPHead.projekt, key = (i) => i.project_id + '|' + i.path;
@@ -310,7 +302,7 @@ function renderAltPdf() {
         <p class="mute" style="font-size:.85rem">Gelöscht wird nur auf dem Projektserver, endgültig. Das aktuelle PDF und die aktuellen Fotos bleiben unberührt. Jede Löschung steht im Protokoll.</p>`
       : `<p class="mute">Keine alten PDFs auf dem Server gefunden (${A.res.projects} Projekt(e) durchsucht).</p>`;
   }
-  $('#apAlt').innerHTML = `<div class="card" style="max-width:820px"><h2 style="margin-top:0">Alte PDFs auf dem Projektserver</h2>
+  $('#main').innerHTML = sysNav() + `<div class="card" style="max-width:820px"><h2 style="margin-top:0">Alte PDFs auf dem Projektserver</h2>
     <p class="mute">Beim erneuten PDF-Export benennt das Bautagebuch das bisherige PDF und den Fotoordner des Tages in „…_old1“, „…_old2“ um. Hier findest du diese Kopien und kannst sie löschen.</p>
     <div class="bar">${[['one', gp && gp.id ? 'Projekt oben' : ''], ['active', 'Alle aktiven Projekte'], ['archived', 'Archivierte Projekte'], ['all', 'Alle Projekte']].filter((x) => x[1]).map(([k, l]) => `<button class="btn sm ${A.scope === k ? 'pri' : ''}" data-a="altScope" data-k="${k}">${l}</button>`).join('')}
       <button class="btn sm" data-a="altScan"${A.busy ? ' disabled' : ''}>${A.res ? 'Neu suchen' : 'Alte PDFs suchen'}</button></div>${liste}</div>`;

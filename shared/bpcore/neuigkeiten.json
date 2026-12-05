@@ -1,13 +1,5 @@
 [
  {
-  "id": "ablage-aufraeumen",
-  "datum": "2026-12-05",
-  "app": "admin",
-  "titel": "Ablage aufräumen: den Dateiserver untersuchen",
-  "text": "Verwaltung → System → „Ablage aufräumen“ (bisher „Alte PDFs aufräumen“) untersucht den ganzen Dateiserver und die Freigabe „Bauportal“: doppelte Dateien (auch quer über Projekte, nach Inhalt verglichen), doppelte Ordner, Dateien mit fremdem Projektkürzel, verwaiste Ordner, Ordner ohne Projektnummer, alte Stände und leere Ordner. Es wird nur gelesen. Oben zeigt ein Balken, wie weit die Untersuchung ist; sie läuft weiter, auch wenn die Seite zu ist. „Kein Problem“ blendet einen Fund dauerhaft aus, „Bericht als Excel“ gibt alles aus.",
-  "ziel": "#navL [data-adm=\"s:altpdf\"]"
- },
- {
   "id": "markwahl-rahmen",
   "datum": "2026-12-04",
   "app": "alle",

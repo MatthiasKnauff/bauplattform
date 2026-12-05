@@ -5,8 +5,6 @@ Stand: 14.11.2026. Wird bei jedem Push aktualisiert und beim Start der Dienste a
 ## Wartet auf dich
 - **Aufräumen 21.11.2026:** ✓ (1) tote Tabellen gelöscht (0103) · ✓ (3) `esc()` nur noch einmal · ✓ (5) keine Checkliste im LV · ✓ (6) Türliste mit Kette. ✓ (2) gemeinsamer Dateispeicher im Kern (`bpcore/dateien.py`), Etappe 1: Rechnungs-PDFs, Pläne der Markierung, IFC der Planstände; ✓ Etappe 2 (22.11.2026): Anhänge, Dokumente, Fotos. **Noch offen** (auf Zuruf): Bauantrag (`bauantrag_formular`, `bauantrag_unterlage`, ca. 1 h), 3D-Netze/Elemente (`pm_netz`, `pm_elemente`), `bk_files` (ohne Leser – löschen nur nach Entscheidung). Offen dazu: Anzeige „Dateispeicher“ unter Datensicherung (Zahlen liefert die Abfrage schon) – erst Mock · (4) LV neu zeichnen 70 → 50 ms **ca. 3 h** (zurückgestellt)
 Rot = deine Entscheidung fehlt. Grün (✓) = entschieden, wird gebaut.
-- ~~Ablage aufräumen (Verwaltung → System): ganzer Dateiserver und Freigabe „Bauportal“ – doppelte Dateien/Ordner, falscher Ort, verwaist, ohne Projektnummer, alte Stände, leere Ordner; nur lesen, Balken oben, „Kein Problem“, Excel (Mock „Ablage aufräumen“, 05.12.2026)~~
-- Ablage aufräumen, Etappe 2: Funde verschieben bzw. zusammenführen (erst nach Durchsicht der Liste) **ca. 60 min**
 - **Seite „Ablauf“ auch für Einheiten** (Kisten „Gebäude / Allgemein“, „Einheit 1“, „Einheit 2“ mit Takt-Pfeilen) – Fragen offen, Mock folgt **ca. 30 min**
 - Benachrichtigungen: neues Konzept (Einstellungen am 18.11. zurückgesetzt) – Mock folgt
 - **Ausstattung festlegen** (Freitext mit KI nur aus dem Baukasten, Schnellwahl, Standard; 3D-Auswahl später) – B erledigt durch das Raumbuch (17.11.: Gruppen, abweichender Raum eigene Zeile) **ca. 1,5 h**

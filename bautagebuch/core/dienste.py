@@ -97,8 +97,6 @@ def starten():
     wiki_dienst.start()  # Wiki: PDF in „Pläne & Dateien“ → „Büro“, montags Zusammenfassung vorbereiten
     from . import ablage_umbenennen
     ablage_umbenennen.start()  # Ordner umbenennen, wenn eine App ihren Ordnernamen ändert (Einstellungen je App)
-    from . import ablagepruefung
-    ablagepruefung.start()  # Ablage aufräumen: Untersuchung des Dateiservers auf Auftrag (Verwaltung → System), nur lesen
     from . import bauherren_dienst
     bauherren_dienst.start()  # Bauherrenportal: Freigaben hinaus, Eingangskorb abholen (nur wenn in der Verwaltung eingeschaltet)
     try:

@@ -7,6 +7,7 @@ Stand: 14.11.2026. Wird bei jedem Push aktualisiert und beim Start der Dienste a
 Rot = deine Entscheidung fehlt. Grün (✓) = entschieden, wird gebaut.
 - ~~Ablage aufräumen (Verwaltung → System): ganzer Dateiserver und Freigabe „Bauportal“ – doppelte Dateien/Ordner, falscher Ort, verwaist, ohne Projektnummer, alte Stände, leere Ordner; nur lesen, nur auf Knopfdruck, gedrosselt und mit kleinem Speicherbedarf, Balken oben, „Kein Problem“, Excel (Mock „Ablage aufräumen“, 05.12.2026)~~
 - ~~Alte Docker-Images aufräumen: Dienst „aufraeumen“ im Stack (täglich, Images über 7 Tage ohne Container)~~
+- ~~Ablage aufräumen: Zeitraum 1 Tag · 1 Woche · 1 Monat · 1 Jahr · frei · alles – nur Funde mit einer Änderung seitdem, Kopien zählen mit ihrer Erstellzeit (06.12.2026)~~
 - Ablage aufräumen, Etappe 2: Funde verschieben bzw. zusammenführen (erst nach Durchsicht der Liste) **ca. 60 min**
 - **Seite „Ablauf“ auch für Einheiten** (Kisten „Gebäude / Allgemein“, „Einheit 1“, „Einheit 2“ mit Takt-Pfeilen) – Fragen offen, Mock folgt **ca. 30 min**
 - Benachrichtigungen: neues Konzept (Einstellungen am 18.11. zurückgesetzt) – Mock folgt

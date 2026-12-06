@@ -3,8 +3,12 @@
    Oben der Fortschritt (Balken), darunter Bereich, Knöpfe, je Art eine Kachel mit der Zahl, darunter die Funde der gewählten Art;
    ganz unten wie bisher die alten PDFs des Bautagebuchs (renderAltPdf in admin.html, löschbar).
    Server: Bautagebuch /api/audit/ablage… (über /api/bt/audit/ablage… der Verwaltung), Logik bautagebuch/core/ablagepruefung.py.
+   Zeitraum (06.12.2026): 1 Tag · 1 Woche · 1 Monat · 1 Jahr zurück · frei (ab Datum) · alles – nur Funde mit einer Änderung seit dann;
+   gilt für die nächste Untersuchung, gemerkt je Person im Browser (bpLS „bp.ab.“).
    Gehört zu admin.html (gemeinsame Namen: api, esc, $, data, sysNav, toast). */
-const AB = { d: null, art: 'doppelt', alle: false, offen: new Set(), uhr: 0 };
+const AB_LS = bpLS('bp.ab.');
+const AB = { d: null, art: 'doppelt', alle: false, offen: new Set(), uhr: 0, zr: AB_LS.get('zr', 'alles'), ab: AB_LS.get('ab', '') };
+const AB_ZR = [['tag', '1 Tag'], ['woche', '1 Woche'], ['monat', '1 Monat'], ['jahr', '1 Jahr'], ['frei', 'frei …'], ['alles', 'alles']];
 const abGr = (b) => (b >= 1e12 ? (b / 1e12).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' TB' : b >= 1e9 ? (b / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : b >= 1e6 ? (b / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' MB'
   : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : b + ' B');
 const abTag = (t) => (t ? new Date(t * 1000).toLocaleDateString('de-DE') : '');
@@ -39,11 +43,13 @@ function abZeichnen() {
   const kopf = `<div class="card"><h2 class="ab-h">Ablage aufräumen</h2>
     <p class="mute">Untersucht den Dateiserver: doppelte Dateien und Ordner, Dateien am falschen Ort, verwaiste Ordner, Ordner ohne Projektnummer,
       alte Stände des Bautagebuchs und leere Ordner. Es wird nur gelesen – verschoben oder gelöscht wird nichts (die alten PDFs ganz unten wie bisher).</p>
+    <div class="bar ab-zr" role="group" aria-label="Zeitraum"><span class="mute">Geändert in den letzten:</span>${AB_ZR.map(([k, t]) => `<button type="button" class="btn sm${AB.zr === k ? ' pri' : ''}" data-ab="zr" data-k="${k}" aria-pressed="${AB.zr === k}"${st.laeuft ? ' disabled' : ''}>${t}</button>`).join('')}
+      ${AB.zr === 'frei' ? `<label class="mute">ab <input type="date" data-ab-ab value="${esc(AB.ab)}" aria-label="ab Datum"${st.laeuft ? ' disabled' : ''}></label>` : ''}</div>
     <div class="bar">${gp && gp.id ? `<button class="btn sm" data-ab="start" data-k="projekt"${st.laeuft ? ' disabled' : ''}>Nur Projekt oben</button>` : ''}
       <button class="btn sm pri" data-ab="start" data-k="alles"${st.laeuft ? ' disabled' : ''}>${e ? 'Neu untersuchen' : 'Untersuchen'}</button>
       <span class="fill"></span>${e ? '<a class="btn sm" data-ab="excel" href="api/bt/audit/ablage/excel">Bericht als Excel</a>' : ''}
       ${e ? `<button class="btn sm" data-ab="alle">${AB.alle ? '„Kein Problem“ ausblenden' : '„Kein Problem“ auch zeigen'}</button>` : ''}</div>
-    ${e ? `<p class="mute ab-klein">Letzte Untersuchung: ${abZeit(e.zeit)}${e.wer ? ' · ' + esc(e.wer) : ''}${e.bereich === 'projekt' ? ' · nur ein Projekt' : ''} ·
+    ${e ? `<p class="mute ab-klein">Letzte Untersuchung: ${abZeit(e.zeit)}${e.wer ? ' · ' + esc(e.wer) : ''}${e.bereich === 'projekt' ? ' · nur ein Projekt' : ''}${e.seit ? ' · geändert seit ' + abTag(e.seit) : ''} ·
       ${e.ordner} Ordner oben, ${e.dateien.toLocaleString('de-DE')} Dateien, ${abGr(e.bytes)} · ${Math.round(e.dauer / 60)} Min.${e.angehalten ? ' · <b>angehalten</b> – nicht ausgewertet' : ''}</p>` : ''}
     ${e && e.fehlt.length ? `<details class="ab-klein"><summary>${e.fehlt.length} Ordner nicht erreichbar</summary>${e.fehlt.map((x) => `<div class="mute">${esc(x)}</div>`).join('')}</details>` : ''}
     ${d.nur_lesen ? '<p class="mute ab-klein">Testserver: die Ablage wird hier ohnehin nur gelesen.</p>' : ''}</div>`;
@@ -75,7 +81,8 @@ document.addEventListener('click', async (ev) => {
   if (a === 'excel') return;
   ev.preventDefault();
   try {
-    if (a === 'start') { const gp = window.BPHead && BPHead.projekt; AB.d = await api('api/bt/audit/ablage/start', 'POST', { bereich: b.dataset.k, project_id: b.dataset.k === 'projekt' ? gp.id : null }); }
+    if (a === 'start') { const gp = window.BPHead && BPHead.projekt; AB.d = await api('api/bt/audit/ablage/start', 'POST', { bereich: b.dataset.k, project_id: b.dataset.k === 'projekt' ? gp.id : null, zeitraum: AB.zr, ab: AB.ab }); }
+    else if (a === 'zr') { AB.zr = b.dataset.k; AB_LS.set('zr', AB.zr); }
     else if (a === 'halt') AB.d = await api('api/bt/audit/ablage/halt', 'POST', {});
     else if (a === 'art') AB.art = b.dataset.k;
     else if (a === 'auf') AB.offen.add(b.dataset.k);
@@ -84,4 +91,8 @@ document.addEventListener('click', async (ev) => {
     else if (a === 'kopie') { await navigator.clipboard.writeText(b.dataset.p); toast('Pfad kopiert'); return; }
   } catch (e) { toast(e.message, true); return; }
   abZeichnen();
+});
+document.addEventListener('change', (ev) => {
+  const i = ev.target.closest('#abWurzel [data-ab-ab]'); if (!i) return;
+  AB.ab = i.value; AB_LS.set('ab', AB.ab);
 });

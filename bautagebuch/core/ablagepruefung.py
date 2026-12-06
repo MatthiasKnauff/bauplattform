@@ -11,6 +11,9 @@ Funde je Art (nichts wird verschoben oder gelöscht; die alten PDFs löscht weit
   ohne_nr        Ordner der ersten Ebene ohne Projektkürzel – mit Vorschlag, zu welchem Projekt er gehören könnte
   alt            alte Stände des Bautagebuchs („…_old1“)
   leer           leere Ordner (ohne die Ordner der Projektvorlage), nur der oberste
+Zeitraum (06.12.2026): „seit“ – nur Funde, in denen etwas seit dann geändert wurde (Datei: Änderungsdatum; Ordner: das jüngste von
+ihm selbst und den Dateien darunter). Gelesen wird trotzdem alles (eine neue Kopie hat oft ein altes Original), verglichen werden
+aber nur Größengruppen mit einer jüngeren Datei – so geht eine Untersuchung der letzten Woche viel schneller.
 „Kein Problem“ merkt sich ein Fund (Schlüssel aus Art und Pfaden, bp_store „ablagepruefung:ok“) – er kommt nicht wieder.
 
 Ablauf: Die Seite legt einen Auftrag in bp_store („ablagepruefung:auftrag“); der Container „dienste“ (start()) arbeitet ihn im
@@ -45,6 +48,7 @@ ANFANG = 65536
 PAUSE = 0.02   # Sekunden nach jedem gelesenen Ordner – der Dateiserver bleibt für alle anderen schnell
 TAKT = 2.0     # Fortschritt höchstens so oft (Sekunden) in die Datenbank
 HOECHSTENS = 3000   # Funde je Art, die gespeichert werden (die Zahl stimmt trotzdem)
+ZEITRAUM = {"tag": 1, "woche": 7, "monat": 30, "jahr": 365}   # Tage zurück; dazu „frei“ (ab Datum) und „alles“
 
 
 def haupt(name):
@@ -62,13 +66,31 @@ def norm(name):
     return re.sub(r"[^a-z0-9]", "", "".join(ch for ch in n if not unicodedata.combining(ch)))
 
 
+def seit_aus(zeitraum, ab="", jetzt=None):
+    """Zeitraum der Seite → Zeitpunkt (Sekunden) oder None = alles. frei: ab einem Tag (JJJJ-MM-TT, 0 Uhr)."""
+    if zeitraum in ZEITRAUM:
+        return (jetzt or time.time()) - ZEITRAUM[zeitraum] * 86400
+    if zeitraum == "frei":
+        try:
+            return datetime.strptime(str(ab)[:10], "%Y-%m-%d").timestamp()
+        except ValueError:
+            raise ValueError("Bitte ein Datum wählen, ab dem untersucht werden soll.") from None
+    return None
+
+
 def schluessel(art, pfade):
     return art + ":" + hashlib.sha1("\n".join(sorted(pfade)).encode("utf-8", "surrogatepass")).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- Einlesen (Dateiserver)
-def einlesen(t, teile, vorn, dateien, ordner, abbruch=None, pause=0.0):
-    """Ordner rekursiv lesen. dateien: [(pfad, groesse, mtime)], ordner: {pfad: Anzahl Dateien darin (direkt)}; vorn = Pfadvorsilbe."""
+def _zeit(e):
+    """Datum eines Eintrags: das jüngere aus Änderung und Erstellung – eine frische Kopie zählt als neu (und nie als Original)."""
+    return round(max(float(e.get("mtime") or 0), float(e.get("ctime") or 0)))
+
+
+def einlesen(t, teile, vorn, dateien, ordner, abbruch=None, pause=0.0, zeiten=None):
+    """Ordner rekursiv lesen. dateien: [(pfad, groesse, mtime)], ordner: {pfad: Anzahl Dateien darin (direkt)}; vorn = Pfadvorsilbe;
+    zeiten: {pfad: Änderungszeit} der Unterordner (für den Zeitraum)."""
     stapel = [list(teile)]
     while stapel:
         if abbruch and abbruch():
@@ -81,22 +103,25 @@ def einlesen(t, teile, vorn, dateien, ordner, abbruch=None, pause=0.0):
             if e["dir"]:
                 if n.lower() not in SKIP and not n.startswith((".", "~")):
                     stapel.append(rel + [n])
+                    if zeiten is not None:
+                        zeiten[vorn + "/".join(rel + [n])] = _zeit(e)
             elif not UNWICHTIG.match(n):
-                dateien.append((vorn + "/".join(rel + [n]), int(e["size"] or 0), round(float(e["mtime"] or 0))))
+                dateien.append((vorn + "/".join(rel + [n]), int(e["size"] or 0), _zeit(e)))
                 ordner[key] += 1
         if pause:
             time.sleep(pause)
     return True
 
 
-def gleiche_dateien(dateien, pruefsumme, fortschritt=None):
-    """Gruppen gleicher Dateien: nach Größe vorsortiert, dann Anfang (64 KB), bei größeren der ganze Inhalt.
+def gleiche_dateien(dateien, pruefsumme, fortschritt=None, seit=None):
+    """Gruppen gleicher Dateien: nach Größe vorsortiert, dann Anfang (64 KB), bei größeren der ganze Inhalt; mit seit nur Größen,
+    unter denen eine Datei seit dann geändert wurde.
     pruefsumme(pfad, limit) → Prüfsumme (stückweise gelesen) oder None, wenn die Datei nicht lesbar ist."""
     nach_groesse = defaultdict(list)
     for d in dateien:
         if d[1] > 0:
             nach_groesse[d[1]].append(d)
-    kandidaten = [g for g in nach_groesse.values() if len(g) > 1]
+    kandidaten = [g for g in nach_groesse.values() if len(g) > 1 and (not seit or any(d[2] >= seit for d in g))]
     gesamt, n, gruppen = sum(len(g) for g in kandidaten), 0, []
 
     def pruef(d, limit):
@@ -156,8 +181,9 @@ def _hinweis(o, d):
     return "andere Stelle"
 
 
-def auswerten(dateien, ordner, projekte, gruppen, portal=None, vorlage_stems=()):
-    """→ {art: [fund]}. projekte: [{id, name, code, folder, archived}]; portal: {ordner_soll, oben, wiki, wiki_dateien, wiki_db} oder None.
+def auswerten(dateien, ordner, projekte, gruppen, portal=None, vorlage_stems=(), zeiten=None, seit=None):
+    """→ {art: [fund]}. projekte: [{id, name, code, folder, archived}]; portal: {ordner_soll, oben, wiki, wiki_dateien, wiki_db} oder None;
+    zeiten: {ordner: Änderungszeit}; seit: nur Funde mit einer Änderung seit dann (Ordner bekommen ihr jüngstes Datum).
     Fund: {schluessel, titel, text, zeilen: [{pfad, groesse, mtime, hinweis}]}."""
     F = {k: [] for k in ARTEN}
 
@@ -177,11 +203,14 @@ def auswerten(dateien, ordner, projekte, gruppen, portal=None, vorlage_stems=())
     # nur zwei Zahlen je Ordner, keine Listen (bei einem ganzen Dateiserver wären das Millionen Einträge)
     unter = defaultdict(int)
     sig = defaultdict(int)
-    for p, gr, _ in dateien:
+    neu = defaultdict(int, zeiten or {})   # jüngstes Datum je Ordner: er selbst oder eine Datei darunter
+    for p, gr, mt in dateien:
         teile = p.split("/")
         for i in range(1, len(teile)):
             o = "/".join(teile[:i])
             unter[o] += 1
+            if mt > neu[o]:
+                neu[o] = mt
             sig[o] ^= int.from_bytes(hashlib.sha1(f"{'/'.join(teile[i:])}\0{gr}".encode("utf-8", "surrogatepass")).digest()[:8], "big")
     kinder = defaultdict(list)
     for o in ordner:
@@ -283,6 +312,16 @@ def auswerten(dateien, ordner, projekte, gruppen, portal=None, vorlage_stems=())
         if o.rsplit("/", 1)[0] in leer_menge:
             continue
         fund("leer", o.rsplit("/", 1)[-1], "", [{"pfad": o, "groesse": 0, "mtime": 0, "hinweis": "leer"}])
+
+    # Ordner bekommen ihr jüngstes Datum; mit Zeitraum bleiben nur Funde mit einer Änderung seit dann
+    for L in F.values():
+        for f in L:
+            for z in f["zeilen"]:
+                if not z["mtime"]:
+                    z["mtime"] = neu.get(z["pfad"], 0)
+    if seit:
+        for art in F:
+            F[art] = [f for f in F[art] if any(z["mtime"] >= seit for z in f["zeilen"])]
     return F
 
 
@@ -305,11 +344,11 @@ def _weg(c, key):
     c.execute("DELETE FROM bp_store WHERE key=?", (key,))
 
 
-def auftrag(c, wer, bereich="alles", project_id=None):
-    """Untersuchung anmelden (läuft schon eine, bleibt es bei ihr)."""
+def auftrag(c, wer, bereich="alles", project_id=None, seit=None):
+    """Untersuchung anmelden (läuft schon eine, bleibt es bei ihr); seit = nur Änderungen seit dann (Sekunden) oder None."""
     if _lies(c, STAND, {}).get("laeuft"):
         return False
-    _setze(c, AUFTRAG, {"wer": wer, "bereich": bereich, "project_id": project_id, "zeit": datetime.now().isoformat(timespec="seconds")}, wer)
+    _setze(c, AUFTRAG, {"wer": wer, "bereich": bereich, "project_id": project_id, "seit": seit, "zeit": datetime.now().isoformat(timespec="seconds")}, wer)
     _setze(c, STAND, {"laeuft": True, "wartet": True, "text": "wartet auf den Dienst …", "prozent": 0})
     _weg(c, HALT)
     return True
@@ -385,7 +424,7 @@ def durchfuehren(a):
     except Exception as e:   # noqa: BLE001 – ohne Freigabe „Bauportal“ wird nur die Ablage untersucht
         fehler.still("dienste", "Ablage aufräumen: Freigabe Bauportal", e)
     einheiten = [("ablage", o) for o in oben] + ([("portal", "")] if pt else [])
-    dateien, ordner, fehlt = [], {}, []
+    dateien, ordner, fehlt, zeiten, seit = [], {}, [], {}, a.get("seit")
     for i, (art, o) in enumerate(einheiten):
         if halt():
             break
@@ -393,9 +432,9 @@ def durchfuehren(a):
               dateien=len(dateien), fehlt=len(fehlt))
         try:
             if art == "ablage":
-                einlesen(t, [o], "", dateien, ordner, halt, PAUSE)
+                einlesen(t, [o], "", dateien, ordner, halt, PAUSE, zeiten)
             else:
-                einlesen(pt, [], "Bauportal:", dateien, ordner, halt, PAUSE)
+                einlesen(pt, [], "Bauportal:", dateien, ordner, halt, PAUSE, zeiten)
         except Exception as e:   # noqa: BLE001 – ein nicht erreichbarer Ordner hält die übrigen nicht auf
             fehlt.append(f"{o or 'Bauportal'}: {sync._msg(e)}")
     angehalten = halt()
@@ -408,16 +447,16 @@ def durchfuehren(a):
         except Exception:   # noqa: BLE001 – nicht lesbare Datei (gesperrt, gerade gelöscht) zählt nicht als gleich
             return None
     gruppen = [] if angehalten else gleiche_dateien(dateien, summe, lambda n, g: stand(
-        phase="vergleichen", prozent=80 + round(19 * n / max(1, g)), text=f"Inhalte vergleichen: {n} von {g} Dateien", dateien=len(dateien), fehlt=len(fehlt)))
+        phase="vergleichen", prozent=80 + round(19 * n / max(1, g)), text=f"Inhalte vergleichen: {n} von {g} Dateien", dateien=len(dateien), fehlt=len(fehlt)), seit)
     vorlage = [o for o in ordner if "projektvorlage" in o.lower()]
     stems = {o.rsplit("/", 1)[-1] for o in ordner if any(o.startswith(v + "/") for v in vorlage if "/" not in v)}
     portal = None
     if pt:
         oben_p = sorted({o[len("Bauportal:"):].split("/")[0] for o in ordner if o.startswith("Bauportal:") and o != "Bauportal:"})
         portal = {"ordner_soll": set(bauportal.ordner_namen(conf)), "oben": oben_p, "wiki": bauportal.wiki_ordner(conf), "wiki_db": wiki_db}
-    F = auswerten(dateien, {o: n for o, n in ordner.items() if o and o != "Bauportal:"}, projekte, gruppen, portal, stems)
+    F = auswerten(dateien, {o: n for o, n in ordner.items() if o and o != "Bauportal:"}, projekte, gruppen, portal, stems, zeiten, seit)
     erg = {"zeit": datetime.now().isoformat(timespec="seconds"), "start": datetime.fromtimestamp(t0).isoformat(timespec="seconds"),
-           "dauer": round(time.time() - t0), "wer": a.get("wer", ""), "bereich": a.get("bereich", "alles"), "angehalten": angehalten,
+           "dauer": round(time.time() - t0), "wer": a.get("wer", ""), "bereich": a.get("bereich", "alles"), "seit": seit, "angehalten": angehalten,
            "ordner": len(einheiten), "dateien": len(dateien), "bytes": sum(d[1] for d in dateien), "fehlt": fehlt,
            "gesamt": {k: len(v) for k, v in F.items()}, "zahlen": {}, "funde": {k: v[:HOECHSTENS] for k, v in F.items()}}
     with db.tx() as c:

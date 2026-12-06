@@ -77,3 +77,32 @@ def test_kuerzel_und_name():
     gleich([AP.haupt(n) for n in ("A450.7 Kordts", "A483_Plan.pdf", "2026-11-12 Foto", "EG Grundriss", "a483 x")], ["A450", "A483", "", "", "A483"], "Kürzel")
     gleich(AP.norm("A483 8.Fotos+Bautagebuch"), AP.norm("A483 8. Fotos + Bautagebuch"), "Schreibweise gleich")
     gleich(AP.norm("Pläne"), AP.norm("Plaene"), "Umlaute")
+
+
+def test_zeitraum():
+    """Zeitraum (06.12.2026): nur Funde mit einer Änderung seit dann; Ordner bekommen ihr jüngstes Datum; verglichen werden nur
+    Größen mit einer jüngeren Datei; eine Kopie zählt mit ihrer Erstellzeit."""
+    from core import ablagepruefung as AP
+    jetzt = 1_800_000_000
+    gleich(AP.seit_aus("woche", jetzt=jetzt), jetzt - 7 * 86400, "1 Woche")
+    gleich(AP.seit_aus("alles"), None, "alles")
+    gleich(AP.seit_aus("frei", "2026-12-01"), __import__("datetime").datetime(2026, 12, 1).timestamp(), "frei ab Datum")
+    try:
+        AP.seit_aus("frei", "")
+        pruefe(False, "frei ohne Datum wird abgelehnt")
+    except ValueError:
+        pass
+    gleich(AP._zeit({"mtime": 100, "ctime": 900}), 900, "Kopie: Erstellzeit zählt")
+    alt, neu = jetzt - 400 * 86400, jetzt - 3600
+    a, b = ("A1 X/a.pdf", 5, alt), ("A1 X/b.pdf", 5, neu)
+    c, d = ("A1 X/c.pdf", 7, alt), ("A1 X/d.pdf", 7, alt)
+    gelesen = []
+    G = AP.gleiche_dateien([a, b, c, d], lambda p, n: (gelesen.append(p), "h")[1], seit=jetzt - 86400)
+    gleich((len(G), sorted(set(gelesen))), (1, ["A1 X/a.pdf", "A1 X/b.pdf"]), "nur Größen mit einer jüngeren Datei verglichen")
+    ordner = {"A1 X": 4, "A1 X/Leer neu": 0, "A1 X/Leer alt": 0}
+    zeiten = {"A1 X/Leer neu": neu, "A1 X/Leer alt": alt}
+    F = AP.auswerten([a, b, c, d], ordner, [{"id": 1, "name": "A1 X", "code": "A1", "archived": False}], [[a, b], [c, d]], None, (), zeiten, jetzt - 86400)
+    gleich(len(F["doppelt"]), 1, "alte Kopien fallen weg")
+    gleich([f["zeilen"][0]["pfad"] for f in F["leer"]], ["A1 X/Leer neu"], "nur der neue leere Ordner")
+    gleich(F["leer"][0]["zeilen"][0]["mtime"], neu, "Ordner mit Datum")
+    gleich(len(AP.auswerten([a, b, c, d], ordner, [], [[a, b], [c, d]], None, (), zeiten)["doppelt"]), 2, "ohne Zeitraum alles")

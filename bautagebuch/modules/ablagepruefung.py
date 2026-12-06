@@ -1,7 +1,7 @@
 """Ablage aufräumen (Verwaltung → System; nur Administrator:innen – /api/audit…, app.admin_only). Logik: core/ablagepruefung.py.
 
 GET  /api/audit/ablage[?alle=1]          Stand (Fortschritt) und Ergebnis; alle=1 zeigt auch „Kein Problem“
-POST /api/audit/ablage/start {bereich: alles|projekt, project_id}   Untersuchung anmelden – der Container „dienste“ arbeitet sie ab
+POST /api/audit/ablage/start {bereich: alles|projekt, project_id, zeitraum: tag|woche|monat|jahr|frei|alles, ab}   Untersuchung anmelden – der Container „dienste“ arbeitet sie ab
 POST /api/audit/ablage/halt              laufende Untersuchung anhalten (das bis dahin Gelesene wird nicht ausgewertet)
 POST /api/audit/ablage/ok {schluessel, an}   Fund als „Kein Problem“ merken bzw. wieder zeigen
 GET  /api/audit/ablage/excel             Bericht als Excel (alle Funde, je Art ein Blatt)
@@ -29,8 +29,12 @@ def start():
     pid = d.get("project_id") if isinstance(d.get("project_id"), int) else None
     if bereich == "projekt" and not pid:
         return jsonify(error="Oben ist kein Projekt gewählt."), 400
+    try:
+        seit = AP.seit_aus(d.get("zeitraum"), d.get("ab") or "")
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
     with db.tx() as c:
-        if AP.auftrag(c, g.user["name"], bereich, pid):
+        if AP.auftrag(c, g.user["name"], bereich, pid, seit):
             audit.log(c, g.user["name"], "konto", "Ablage aufräumen: Untersuchung gestartet", bereich)
         return jsonify(AP.lesen(c))
 
@@ -64,7 +68,8 @@ def excel():
     wb = Workbook()
     ws = wb.active
     ws.title = "Übersicht"
-    ws.append(["Ablage aufräumen", f"Stand {erg['zeit'][:16].replace('T', ' ')}", f"{erg['dateien']} Dateien in {erg['ordner']} Ordnern"])
+    ws.append(["Ablage aufräumen", f"Stand {erg['zeit'][:16].replace('T', ' ')}", f"{erg['dateien']} Dateien in {erg['ordner']} Ordnern",
+               f"geändert seit {datetime.fromtimestamp(erg['seit']).strftime('%d.%m.%Y')}" if erg.get("seit") else "alles"])
     ws.append([])
     for art, titel in AP.ARTEN.items():
         ws.append([titel, erg["gesamt"].get(art, 0)])

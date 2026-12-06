@@ -2,6 +2,7 @@
 // Geprüft: Punkt „Ablage aufräumen“ links; läuft eine Untersuchung, steht oben der Balken mit Prozent und „Anhalten“, die Seite fragt nach und zeigt
 // danach das Ergebnis: Kacheln je Art mit Zahl, Funde der gewählten Art (doppelte Dateien zuerst, „vermutlich richtig“ grün), „Kein Problem“
 // nimmt den Fund heraus (Anfrage mit Schlüssel); Klick auf eine andere Kachel zeigt deren Funde; darunter die alten PDFs wie bisher.
+// Zeitraum (06.12.2026): 1 Tag · 1 Woche · 1 Monat · 1 Jahr · frei · alles – die Wahl geht mit dem Start an den Server; „frei“ zeigt ein Datumsfeld.
 //
 // Aufgerufen aus oberflaeche.mjs:  const fehler = await ablageAufrPruefen(browser, repoWurzel)   – allein: node tools/tests/ui/ablageaufr.mjs
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -10,7 +11,7 @@ export async function ablageAufrPruefen(browser, repo) {
   const KASTEN = path.join(repo, 'shared/bpcore/head'), STAT = path.join(repo, 'plattform/static');
   const BK = /BAUKASTEN = \(([^)]*)\)/.exec(fs.readFileSync(path.join(repo, 'shared/bpcore/head.py'), 'utf8'))[1].match(/"[^"]+"/g).map((s) => s.slice(1, -1));
   const baukasten = 'void 0;\n' + BK.map((f) => fs.readFileSync(path.join(KASTEN, f), 'utf8')).join('\n;\n');
-  const fehler = [], pruef = (ok, t) => { if (!ok) fehler.push(t); }, OKS = [];
+  const fehler = [], pruef = (ok, t) => { if (!ok) fehler.push(t); }, OKS = [], STARTS = [];
   const ARTEN = { doppelt: 'Doppelte Dateien', ordner: 'Doppelte Ordner', ort: 'Am falschen Ort', verwaist: 'Verwaist', ohne_nr: 'Ohne Projektnummer', alt: 'Alte PDFs (_old)', leer: 'Leere Ordner' };
   const fund = (s, t, z) => ({ schluessel: s, titel: t, text: '', ok: false, zeilen: z });
   const ERG = { zeit: '2026-12-05T13:10:00', start: '2026-12-05T12:40:00', dauer: 1800, wer: 'Matthias', bereich: 'alles', angehalten: false, ordner: 212, dateien: 384920, bytes: 1.9e12, fehlt: [],
@@ -37,6 +38,7 @@ export async function ablageAufrPruefen(browser, repo) {
     if (pf === 'api/me') return J({ ok: true, id: 1, name: 'Matthias Knauff', role: 'admin', admin: true, is_admin: true, look: {} });
     if (pf === 'api/bp/kopf') return J({ conf: { apps: [], projekte: [] }, ki: { choice: 'ollama', providers: [] } });
     if (pf === 'api/bt/audit/ablage') return J(stand());
+    if (pf === 'api/bt/audit/ablage/start') { STARTS.push(r.request().postDataJSON()); return J(stand()); }
     if (pf === 'api/bt/audit/ablage/ok') { OKS.push(r.request().postDataJSON().schluessel); return J(stand()); }
     if (/(^|\/)api\//.test(pf)) return J(/liste|kontakte|neuigkeit|projects|users|verlauf|fehler|akquisen|sessions/.test(pf) ? [] : {});
     return r.fulfill({ status: 404, body: '' });
@@ -59,6 +61,14 @@ export async function ablageAufrPruefen(browser, repo) {
     pruef(OKS.join() === 'doppelt:b' && (await p.textContent('.ab-zahl.an b')) === '1', '„Kein Problem“ nimmt den Fund heraus: ' + OKS.join());
     await p.click('.ab-zahl[data-k="verwaist"]');
     pruef((await p.textContent('.ab-fund b')) === 'A999 Alt', 'Kachel „Verwaist“ zeigt ihre Funde');
+    const zr = await p.$$eval('.ab-zr [data-ab="zr"]', (L) => L.map((b) => b.textContent + (b.classList.contains('pri') ? '*' : '')));
+    pruef(zr.join('|') === '1 Tag|1 Woche|1 Monat|1 Jahr|frei …|alles*', 'Zeitraum-Knöpfe: ' + zr.join('|'));
+    await p.click('.ab-zr [data-k="frei"]'); await p.waitForSelector('.ab-zr [data-ab-ab]', { timeout: 3000 });
+    await p.click('.ab-zr [data-k="woche"]');
+    pruef(!(await p.$('.ab-zr [data-ab-ab]')) && (await p.textContent('.ab-zr .pri')) === '1 Woche', 'Datumsfeld nur bei „frei“, „1 Woche“ gewählt');
+    await p.click('[data-ab="start"][data-k="alles"]'); await p.waitForFunction(() => true);
+    await p.waitForTimeout(300);
+    pruef(STARTS.length === 1 && STARTS[0].zeitraum === 'woche' && STARTS[0].bereich === 'alles', 'Start mit Zeitraum: ' + JSON.stringify(STARTS));
   } catch (e) { fehler.push('bricht ab – ' + String(e.message).split('\n')[0]); }
   await ctx.close();
   return fehler;

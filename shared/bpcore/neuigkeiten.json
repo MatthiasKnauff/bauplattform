@@ -6172,5 +6172,13 @@
   "titel": "PDF-Editor: Zusammenarbeit mit freiem Link",
   "text": "Im PDF-Editor zeigt die Randleiste „Zusammenarbeit“, wer gerade mitskizziert und wer eingeladen ist. Dort gibt es den Link für Kolleg:innen und einen freien Link ohne Anmeldung (1, 7 oder 30 Tage, jederzeit zurückziehbar) – mitmachen geht damit auch im Browser.",
   "ziel": ""
+ },
+ {
+  "id": "ablage-zeitraum-1206",
+  "datum": "2026-12-06",
+  "app": "admin",
+  "titel": "Ablage aufräumen: nur die letzten Änderungen",
+  "text": "In Verwaltung → System → „Ablage aufräumen“ wählst du jetzt, wie weit zurück untersucht wird: 1 Tag, 1 Woche, 1 Monat, 1 Jahr, frei ab einem Datum oder alles. Gezeigt werden nur Funde, in denen seitdem etwas geändert oder hineinkopiert wurde – das geht viel schneller als der ganze Dateiserver.",
+  "ziel": ".ab-zr"
  }
 ]

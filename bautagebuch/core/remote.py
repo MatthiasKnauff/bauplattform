@@ -31,6 +31,13 @@ def clean_path(rel):
     return [p for p in parts if p and p not in (".", "..")]
 
 
+def _eintrag(e):
+    """Eintrag eines Ordners für listdir. ctime: über SMB die Erstellzeit – eine Kopie behält das Änderungsdatum des Originals,
+    bekommt aber eine neue Erstellzeit (gebraucht vom Zeitraum in „Ablage aufräumen“)."""
+    st = e.stat()
+    return {"name": e.name, "dir": e.is_dir(), "size": 0 if e.is_dir() else st.st_size, "mtime": st.st_mtime, "ctime": st.st_ctime}
+
+
 class Folder:
     """Normaler Ordner (z. B. eine per Docker-Volume/CIFS eingebundene Freigabe)."""
     def __init__(self, base):
@@ -86,8 +93,7 @@ class Folder:
     def listdir(self, rel):
         """Einträge eines Ordners: [{name, dir, size, mtime}] (leer, wenn es den Ordner nicht gibt)."""
         try:
-            return [{"name": e.name, "dir": e.is_dir(), "size": 0 if e.is_dir() else e.stat().st_size, "mtime": e.stat().st_mtime}
-                    for e in os.scandir(self._p(rel))]
+            return [_eintrag(e) for e in os.scandir(self._p(rel))]
         except OSError:
             return []
 
@@ -224,8 +230,7 @@ class Smb:
 
     def listdir(self, rel):
         try:
-            return [{"name": e.name, "dir": e.is_dir(), "size": 0 if e.is_dir() else e.stat().st_size, "mtime": e.stat().st_mtime}
-                    for e in self.sc.scandir(self._unc(clean_path(rel)))]
+            return [_eintrag(e) for e in self.sc.scandir(self._unc(clean_path(rel)))]
         except OSError as e:   # nur ein fehlender Ordner ist „leer“; Verbindungsfehler weitergeben – sonst legen Aufrufer doppelte Ordner an
             if _fehlt(e):
                 return []

@@ -11,6 +11,8 @@ GET  /pdfeditor/konto/liste?projekt=&pfad= Ordnerinhalt aus „Alle Dateien“ (
 POST /pdfeditor/konto/oeffnen {projekt, pfad}   → {adresse}: Planbeschreibung wie beim Knopf in der PDF-Ansicht (pdfeditor.py)
 POST /pdfeditor/konto/teilen {name, inhalt}     eigene Datei als gemeinsame Skizze → {adresse}
 POST /pdfeditor/konto/office {projekt, pfad}    Word/Excel … in Bauportal Office → {url, token, ttl, schreiben, herkunft} (wie „Pläne & Dateien“)
+GET  /pdfeditor/konto/office/vorlagen           → {arten, ordner, vorlagen}: was „＋ Neu ▾“ in „Pläne & Dateien“ anbietet
+POST /pdfeditor/konto/office/neu {projekt, ordner, name, art | vorlage}   neue Datei im Ordner → {pfad, testserver}
 GET  /pdfeditor/konto/einladungen, POST …/<id>/erledigt   Einladungen zum Skizzieren – der Editor öffnet sie gleich
 
 Der Schlüssel des Editors ist eine Sitzung (sso_sessions, app „pdfeditor“, 30 Tage ab letzter Nutzung) – so gelten Sperren und
@@ -61,10 +63,11 @@ def _editor():
     return (u, m.group(1)) if ok else (None, None)
 
 
-def _bt(tok, pfad, roh=False):
-    """Bautagebuch (kennt die Ablage) mit der Anmeldung des Editors fragen."""
+def _bt(tok, pfad, roh=False, body=None):
+    """Bautagebuch (kennt die Ablage) mit der Anmeldung des Editors fragen (mit body: POST als JSON)."""
     base = os.environ.get("BAUTAGEBUCH_INTERNAL", "http://bautagebuch:8000").rstrip("/")
-    req = urllib.request.Request(base + pfad, headers={"Cookie": f"{sso.COOKIE}={tok}"})
+    kopf = {"Cookie": f"{sso.COOKIE}={tok}", **({"Content-Type": "application/json"} if body is not None else {})}
+    req = urllib.request.Request(base + pfad, headers=kopf, data=None if body is None else json.dumps(body).encode())
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             d = r.read()
@@ -329,6 +332,29 @@ def routen(bp):
         except OSError as e:
             return jsonify(fehler="Bauportal Office antwortet nicht: " + str(e)[:120]), 502
         return jsonify(url=url, token=t, ttl=bis, schreiben=schreiben, herkunft=urllib.parse.urlsplit(url)._replace(path="", query="", fragment="").geturl())
+
+    @bp.get("/pdfeditor/konto/office/vorlagen")
+    @_mit_editor
+    def pe_office_vorlagen(u, tok):
+        """Neue Office-Datei im Editor (07.12.2026): dieselben Arten und Büro-Vorlagen wie „＋ Neu ▾“ in „Pläne & Dateien“."""
+        from . import office as O
+        if not O.an():
+            raise ValueError("Bauportal Office ist nicht eingerichtet (OFFICE_URL im Stack).")
+        namen = {"xlsx": "Neue Tabelle", "pptx": "Neue Präsentation", "odg": "Neue Zeichnung"}
+        return jsonify(arten=[{"art": a, "titel": t, "name": namen.get(a, "Neues Dokument")} for a, t in O.NEU.items()], **_bt(tok, "/api/office/vorlagen"))
+
+    @bp.post("/pdfeditor/konto/office/neu")
+    @_mit_editor
+    def pe_office_neu(u, tok):
+        from . import office as O, rechte
+        b = request.get_json(silent=True) or {}
+        pid = _pid(u, b.get("projekt"))
+        if not O.an():
+            raise ValueError("Bauportal Office ist nicht eingerichtet (OFFICE_URL im Stack).")
+        if rechte.app_stufe(u, "plaene") != "an":
+            return jsonify(fehler="Dazu fehlt dir das Recht (Pläne & Dateien nur lesen)"), 403
+        r = _bt(tok, "/api/office/neu", body={"project_id": pid, **{k: b.get(k) for k in ("ordner", "name", "art", "vorlage")}})
+        return jsonify(pfad=r.get("pfad"), testserver=bool(r.get("testserver")))
 
     @bp.post("/pdfeditor/konto/teilen")
     @_mit_editor

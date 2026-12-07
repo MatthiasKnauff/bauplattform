@@ -15,7 +15,7 @@ name: bauherren_test
 
 services:
   bauherren:
-    image: ghcr.io/matthiasknauff/bauplattform/plattform:57fce55
+    image: ghcr.io/matthiasknauff/bauplattform/plattform:2322d0a
     container_name: bauherren_test
     restart: unless-stopped
     environment:

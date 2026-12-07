@@ -1,5 +1,6 @@
 """Die Hintergrundaufgaben der Bauplattform als zwei Aufrufe: einrichten() einmal beim Start, starten() für die laufenden Aufgaben.
 Aufgerufen vom Container „dienste“ (bautagebuch/dienste.py) – und vom Bautagebuch selbst, solange es keinen Dienste-Container gibt."""
+import os
 import threading
 
 from . import aufraeumen, auth, backups, db, extern, reminders, storage, sync
@@ -29,6 +30,10 @@ def einrichten():
     except Exception as e:   # noqa: BLE001 – ohne Dateispeicher schreiben die Apps wie früher in die Datenbank
         fehler.still("dienste", "Dateispeicher einrichten", e)
     auth.ensure_admin()   # erster Start: Benutzer admin / Kennwort admin (muss sofort geändert werden)
+    if os.environ.get("NOTFALL_KENNWORT"):
+        from bpcore import anmeldung
+        with db.tx() as c:   # Notfallzugang aus dem Stack (vergessene Zugangsdaten) – bpcore/anmeldung.notfallzugang
+            print(anmeldung.notfallzugang(c, os.environ.get("NOTFALL_ANMELDENAME", ""), os.environ["NOTFALL_KENNWORT"]), flush=True)
     try:
         from bpcore import rechte
         with db.tx() as c:

@@ -109,6 +109,8 @@ services:
     environment:
       <<: *env
       APP: dienste
+      NOTFALL_ANMELDENAME: ${NOTFALL_ANMELDENAME:-}   # Notfallzugang (vergessene Zugangsdaten): beim Start Kennwort setzen,
+      NOTFALL_KENNWORT: ${NOTFALL_KENNWORT:-}         # danach wieder leeren – bpcore/anmeldung.notfallzugang
 
   bautagebuch:
     <<: *app

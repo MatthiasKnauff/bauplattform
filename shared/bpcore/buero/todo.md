@@ -316,6 +316,7 @@ Summe Sammlung (offen): ca. 12–16 h.
 - Handyansicht Etappe 3: Ansichten der übrigen Apps je **30–60 min**, Verwaltung nur „Für mich“
 
 ## Erledigt
+- 07.12.2026: Notfallzugang für vergessene Zugangsdaten – `NOTFALL_KENNWORT` (und ggf. `NOTFALL_ANMELDENAME`) im Stack setzt beim Start der Dienste das Kennwort, entsperrt das Konto und gibt ihm „Verwaltung“; fehlt der Name, wird das Konto angelegt (`bpcore/anmeldung.notfallzugang`, für „Zugang setzen“ der Deploy-Automatik; prüft `einheit/plattform_notfallzugang.py`). Danach die Variable wieder leeren.
 - 07.12.2026: PDF-Editor – neue Office-Datei (leer oder aus Büro-Vorlage) im gewählten Ordner anlegen und gleich öffnen (`/pdfeditor/konto/office/vorlagen`, `…/office/neu` über das Bautagebuch wie „＋ Neu ▾“).
 - 07.12.2026: PDF-Editor – Word/Excel aus „Alle Dateien“ in Bauportal Office als Reiter (`POST /pdfeditor/konto/office`, wie „Pläne & Dateien“); Collabora erlaubt den Editor als Einbetter (`net.frame_ancestors` = tauri.localhost).
 - 04.12.2026: Markierungen auf Plänen (PDF-Ansicht): Aufziehrahmen auf freier Fläche und Strg+Klick wählen mehrere, ✕/Entf löscht alle in einem Schritt (`bp/markwahl.js`, prüft `ui/markwahl.mjs`)

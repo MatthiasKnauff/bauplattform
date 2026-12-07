@@ -432,9 +432,10 @@ services:
       server_name: ${OFFICE_HOST:-bauportal.gk3-architektur.de}
       DONT_GEN_SSL_CERT: "1"
       dictionaries: de_DE en_GB en_US
+      # frame_ancestors: die eigene Seite erlaubt Collabora immer; dazu der PDF-Editor (Windows-App, tauri.localhost) – 07.12.2026
       extra_params: >-
         --o:ssl.enable=false --o:ssl.termination=${OFFICE_SSL_TERMINATION:-true}
-        --o:net.frame_ancestors=${OFFICE_RAHMEN:-bauportal.gk3-architektur.de}
+        --o:net.frame_ancestors=${OFFICE_RAHMEN:-http://tauri.localhost}
         --o:net.service_root=${OFFICE_PFAD:-/office} --o:welcome.enable=false
       username: admin
       password: ${OFFICE_ADMIN_PW:-}   # Verwaltung von Collabora (/browser/dist/admin/admin.html) – leer = aus

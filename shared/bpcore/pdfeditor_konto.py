@@ -10,6 +10,7 @@ GET  /pdfeditor/konto/plaene?projekt=      Pläne wie in „Pläne & Dateien“ 
 GET  /pdfeditor/konto/liste?projekt=&pfad= Ordnerinhalt aus „Alle Dateien“ (nachts eingelesen)
 POST /pdfeditor/konto/oeffnen {projekt, pfad}   → {adresse}: Planbeschreibung wie beim Knopf in der PDF-Ansicht (pdfeditor.py)
 POST /pdfeditor/konto/teilen {name, inhalt}     eigene Datei als gemeinsame Skizze → {adresse}
+POST /pdfeditor/konto/office {projekt, pfad}    Word/Excel … in Bauportal Office → {url, token, ttl, schreiben, herkunft} (wie „Pläne & Dateien“)
 GET  /pdfeditor/konto/einladungen, POST …/<id>/erledigt   Einladungen zum Skizzieren – der Editor öffnet sie gleich
 
 Der Schlüssel des Editors ist eine Sitzung (sso_sessions, app „pdfeditor“, 30 Tage ab letzter Nutzung) – so gelten Sperren und
@@ -308,6 +309,26 @@ def routen(bp):
         pdf = _bt(tok, "/api/dateien/datei?" + urllib.parse.urlencode({"project_id": pid, "pfad": pfad}), roh=True)
         with db.tx() as c:
             return jsonify(adresse=_adresse(c, u, _skizze_fuer(c, u, pfad.rsplit("/", 1)[-1], pdf)))
+
+    @bp.post("/pdfeditor/konto/office")
+    @_mit_editor
+    def pe_office(u, tok):
+        """Word, Excel & Co. als Reiter im Editor (05.12.2026): Schlüssel und Adresse wie beim Öffnen in „Pläne & Dateien“."""
+        from . import office as O, rechte
+        b = request.get_json(silent=True) or {}
+        pid, pfad = _pid(u, b.get("projekt")), str(b.get("pfad") or "")
+        if not O.an():
+            raise ValueError("Bauportal Office ist nicht eingerichtet (OFFICE_URL im Stack).")
+        if not O.bearbeitbar(pfad):
+            raise ValueError("Diese Datei kann Bauportal Office nicht öffnen.")
+        schreiben = rechte.app_stufe(u, "plaene") == "an" and not pfad.startswith("_Papierkorb/")
+        with db.tx() as c:
+            t, bis = O.token(c, u, pid, pfad, schreiben, _basis())
+        try:
+            url = O.editor_url(pid, pfad, schreiben)
+        except OSError as e:
+            return jsonify(fehler="Bauportal Office antwortet nicht: " + str(e)[:120]), 502
+        return jsonify(url=url, token=t, ttl=bis, schreiben=schreiben, herkunft=urllib.parse.urlsplit(url)._replace(path="", query="", fragment="").geturl())
 
     @bp.post("/pdfeditor/konto/teilen")
     @_mit_editor

@@ -81,6 +81,10 @@ services:
     restart: unless-stopped
     # Verbindungen: 23 Apps × 2 Prozesse × 4 Threads brauchen bis ~190 gleichzeitig – 100 (Vorgabe) reichten nicht („too many clients“, 20.11.2026)
     command: ["postgres", "-c", "max_connections=300"]
+    # Übernahme ins neue Bauportal (10.12.2026, mit Matthias abgestimmt): das neue Bauportal läuft in einem eigenen Stack und liest
+    # diese Datenbank über den Server (Verwaltung → Übernahme, Abschnitt 5: 192.168.233.22, Port 5433) – im Büronetz, nur lesend.
+    ports:
+      - "5433:5432"
     environment:
       POSTGRES_USER: bautagebuch
       POSTGRES_DB: bautagebuch
